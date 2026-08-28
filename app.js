@@ -1261,57 +1261,195 @@ async function verifyRegistration(
    FILE TO BASE64
 ===================================================================== */
 
-function fileToDataURL(
-  file
-){
+/* =====================================================================
+   FILE TO BASE64 - MOBILE SAFE
+===================================================================== */
 
-  return new Promise(
-    (resolve, reject) => {
+function fileToDataURL(file) {
 
-      if (!file){
+  return new Promise((resolve, reject) => {
 
-        resolve('');
+    if (!file) {
+      resolve('');
+      return;
+    }
 
-        return;
+    if (!file.type || !file.type.startsWith('image/')) {
+      reject(
+        new Error(
+          'Please select a valid image file.'
+        )
+      );
+      return;
+    }
 
-      }
+    const reader = new FileReader();
 
+    reader.onload = function () {
 
-      const reader =
-        new FileReader();
+      const originalDataURL = reader.result;
 
+      // Try to compress the image
+      const img = new Image();
 
-      reader.onload =
-        () => {
+      img.onload = function () {
+
+        try {
+
+          const MAX_SIZE = 1600;
+
+          let width = img.naturalWidth;
+          let height = img.naturalHeight;
+
+          // Resize only if image is larger than MAX_SIZE
+          if (
+            width > MAX_SIZE ||
+            height > MAX_SIZE
+          ) {
+
+            const scale =
+              Math.min(
+                MAX_SIZE / width,
+                MAX_SIZE / height
+              );
+
+            width =
+              Math.round(
+                width * scale
+              );
+
+            height =
+              Math.round(
+                height * scale
+              );
+
+          }
+
+          const canvas =
+            document.createElement(
+              'canvas'
+            );
+
+          canvas.width = width;
+          canvas.height = height;
+
+          const ctx =
+            canvas.getContext(
+              '2d'
+            );
+
+          if (!ctx) {
+            resolve(originalDataURL);
+            return;
+          }
+
+          ctx.drawImage(
+            img,
+            0,
+            0,
+            width,
+            height
+          );
+
+          let compressedDataURL;
+
+          try {
+
+            compressedDataURL =
+              canvas.toDataURL(
+                'image/jpeg',
+                0.78
+              );
+
+          } catch (error) {
+
+            // If compression fails,
+            // use original image.
+            resolve(originalDataURL);
+            return;
+
+          }
+
+          // If compression somehow produces
+          // an invalid result, use original.
+          if (
+            !compressedDataURL ||
+            compressedDataURL ===
+              'data:,'
+          ) {
+
+            resolve(
+              originalDataURL
+            );
+
+            return;
+
+          }
 
           resolve(
-            reader.result
+            compressedDataURL
           );
 
-        };
+        } catch (error) {
 
-
-      reader.onerror =
-        () => {
-
-          reject(
-            new Error(
-              'Could not read the selected image.'
-            )
+          // Important:
+          // Never fail just because compression failed.
+          // Send original image instead.
+          resolve(
+            originalDataURL
           );
 
-        };
+        }
+
+      };
 
 
-      reader.readAsDataURL(
-        file
+      img.onerror = function () {
+
+        // If browser cannot decode image,
+        // send original FileReader result.
+        resolve(
+          originalDataURL
+        );
+
+      };
+
+
+      img.src =
+        originalDataURL;
+
+    };
+
+
+    reader.onerror = function () {
+
+      reject(
+        new Error(
+          'Could not read the selected image. Please select the screenshot again.'
+        )
       );
 
-    }
-  );
+    };
+
+
+    reader.onabort = function () {
+
+      reject(
+        new Error(
+          'Image reading was cancelled. Please select the screenshot again.'
+        )
+      );
+
+    };
+
+
+    reader.readAsDataURL(
+      file
+    );
+
+  });
 
 }
-
 
 /* =====================================================================
    GET FORM DATA
