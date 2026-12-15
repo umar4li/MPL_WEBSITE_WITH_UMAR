@@ -1,0 +1,500 @@
+@import url('styles.css');
+
+/* ================= IPL AUCTION BROADCAST STYLES ================= */
+.auction-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 22px 16px 64px;
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+}
+
+.live-pill.is-live {
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--emerald);
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: livePulse 1.4s infinite;
+}
+
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+/* Broadcast Stage Grid */
+.stage-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.stage-card {
+  position: relative;
+  background: linear-gradient(155deg, #151a24 0%, #0b0e14 60%, #1a150a 100%);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 20px;
+  padding: 24px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.stage-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 85% 15%, rgba(232, 184, 58, 0.14), transparent 45%);
+  pointer-events: none;
+}
+
+.stage-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+  gap: 10px;
+}
+
+.player-spotlight {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 22px;
+  align-items: center;
+}
+
+.player-photo-frame {
+  width: 200px;
+  height: 240px;
+  border-radius: 16px;
+  border: 2px solid var(--gold);
+  background: #07090d;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+
+.player-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.player-initials {
+  font-family: 'Oswald', sans-serif;
+  font-size: 54px;
+  color: var(--gold);
+  letter-spacing: 2px;
+}
+
+.player-role-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(232, 184, 58, 0.14);
+  border: 1px solid var(--border-strong);
+  color: var(--gold-light);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.player-name {
+  font-family: 'Oswald', sans-serif;
+  font-size: clamp(28px, 3.8vw, 40px);
+  line-height: 1.08;
+  margin: 0 0 10px;
+  color: var(--ink);
+  text-transform: uppercase;
+}
+
+.player-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.spec-chip {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.spec-chip strong {
+  color: var(--ink);
+}
+
+/* Bid Box */
+.bid-banner {
+  background: rgba(7, 9, 13, 0.85);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.bid-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
+  color: var(--muted);
+}
+
+.bid-coins {
+  font-family: 'Oswald', sans-serif;
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.bid-coins small {
+  font-size: 16px;
+  color: var(--gold-light);
+  letter-spacing: 1px;
+}
+
+.leading-team-box {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.leading-team-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.team-logo-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--border-strong);
+  background: #000;
+  flex-shrink: 0;
+}
+
+.team-logo-sm {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid var(--border-strong);
+  background: #000;
+  flex-shrink: 0;
+}
+
+.leading-team-name {
+  font-family: 'Oswald', sans-serif;
+  font-size: 22px;
+  color: var(--emerald);
+  letter-spacing: 0.5px;
+}
+
+/* SOLD / UNSOLD STAMP */
+.stamp-overlay {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  padding: 8px 20px;
+  border-radius: 10px;
+  font-family: 'Oswald', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  transform: rotate(-8deg);
+  z-index: 5;
+  animation: stampPop 0.25s ease-out;
+}
+
+.stamp-overlay.sold {
+  border: 3px solid var(--emerald);
+  color: var(--emerald);
+  background: rgba(16, 185, 129, 0.15);
+}
+
+.stamp-overlay.unsold {
+  border: 3px solid var(--danger);
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.15);
+}
+
+@keyframes stampPop {
+  0% { transform: scale(1.6) rotate(-12deg); opacity: 0; }
+  100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+}
+
+/* Bid Log Panel */
+.feed-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  max-height: 390px;
+}
+
+.bid-feed {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.feed-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 13px;
+}
+
+.feed-item:first-child {
+  border-color: var(--gold);
+  background: rgba(232, 184, 58, 0.08);
+}
+
+.feed-coins {
+  font-family: 'Oswald', sans-serif;
+  font-size: 16px;
+  color: var(--gold-light);
+}
+
+/* Teams Purse Strip */
+.teams-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.team-purse-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.team-purse-card.is-leading {
+  border-color: var(--emerald);
+  background: rgba(16, 185, 129, 0.08);
+  transform: translateY(-2px);
+}
+
+.team-purse-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.team-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.team-purse-name {
+  font-family: 'Oswald', sans-serif;
+  font-size: 17px;
+  letter-spacing: 0.4px;
+  color: var(--ink);
+}
+
+.team-purse-coins {
+  font-family: 'Oswald', sans-serif;
+  font-size: 22px;
+  color: var(--gold);
+}
+
+.team-purse-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* Squads Grid */
+.squads-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.squad-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+}
+
+.squad-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.squad-player-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+/* Pool Grid */
+.pool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.pool-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.pool-avatar {
+  width: 52px;
+  height: 60px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--border-strong);
+  background: #141821;
+  flex-shrink: 0;
+}
+
+/* Auctioneer Control Panel */
+.control-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.bid-team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.team-bid-btn {
+  padding: 12px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.14s ease;
+}
+
+.team-bid-btn:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: rgba(232, 184, 58, 0.1);
+}
+
+.team-bid-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.team-editor-row {
+  display: grid;
+  grid-template-columns: 40px 1.2fr 0.9fr 1.2fr 38px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.team-editor-row input[type="color"] {
+  width: 38px;
+  height: 38px;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .stage-grid,
+  .control-grid {
+    grid-template-columns: 1fr;
+  }
+  .player-spotlight {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .player-photo-frame {
+    margin: 0 auto;
+  }
+  .player-specs {
+    justify-content: center;
+  }
+  .bid-banner {
+    justify-content: center;
+    text-align: center;
+  }
+  .leading-team-box {
+    text-align: center;
+    align-items: center;
+  }
+  .team-editor-row {
+    grid-template-columns: 40px 1fr 1fr;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.02);
+  }
+}

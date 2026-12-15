@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mokamo Premier League Season 2 | Live Player Auction</title>
+  <link rel="icon" type="image/jpeg" href="logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="auction.css">
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand" onclick="showAuctionTab('stage')">
+        <div class="brand-crest">
+          <img src="logo.jpg" alt="Mokamo Premier League Logo">
+        </div>
+        <div>
+          <div class="brand-title">MPL LIVE AUCTION</div>
+          <div class="brand-sub">Season 2 · Coins Edition</div>
+        </div>
+      </div>
+
+      <nav class="nav-links" style="flex-wrap:wrap;">
+        <a href="index.html" class="nav-btn" style="text-decoration:none;">← Register</a>
+        <button id="tabStage" class="nav-btn active" onclick="showAuctionTab('stage')">Live Stage</button>
+        <button id="tabSquads" class="nav-btn" onclick="showAuctionTab('squads')">Team Squads</button>
+        <button id="tabPool" class="nav-btn" onclick="showAuctionTab('pool')">Players Pool</button>
+        <button id="tabControl" class="nav-btn" onclick="showAuctionTab('control')">Auctioneer</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="auction-container">
+
+    <!-- ================= 1. LIVE STAGE VIEW ================= -->
+    <section id="stageView">
+      <div class="stage-grid">
+        <!-- Spotlight Card -->
+        <div class="stage-card">
+          <div id="stampOverlay" class="stamp-overlay hidden"></div>
+          <div class="stage-top">
+            <span id="liveStatusPill" class="live-pill">
+              <span class="live-dot"></span> <span id="liveStatusText">WAITING</span>
+            </span>
+            <span style="font-size:12px;color:var(--muted);">Base Price: <strong id="stageBasePrice" style="color:var(--gold-light);">0 Coins</strong></span>
+          </div>
+
+          <div id="stageEmpty" style="text-align:center;padding:54px 16px;">
+            <h2 style="font-family:'Oswald',sans-serif;font-size:28px;color:var(--gold);margin:0 0 8px;">Auction Stage Ready</h2>
+            <p style="color:var(--muted);margin:0;">Waiting for the Auctioneer to bring the next player on stage...</p>
+          </div>
+
+          <div id="stagePlayer" class="player-spotlight hidden">
+            <div class="player-photo-frame" id="stagePhotoFrame"></div>
+            <div>
+              <span class="player-role-badge" id="stageRole">ALL-ROUNDER</span>
+              <h1 class="player-name" id="stageName">PLAYER NAME</h1>
+              <div class="player-specs">
+                <span class="spec-chip">Jersey <strong id="stageJersey">#00</strong></span>
+                <span class="spec-chip">Age <strong id="stageAge">-</strong></span>
+                <span class="spec-chip">City <strong id="stageCity">-</strong></span>
+              </div>
+
+              <div class="bid-banner">
+                <div>
+                  <div class="bid-label">Current Bid</div>
+                  <div class="bid-coins"><span id="stageCurrentBid">0</span> <small>COINS</small></div>
+                </div>
+                <div class="leading-team-box">
+                  <div class="bid-label">Highest Bidder</div>
+                  <div class="leading-team-row">
+                    <img id="stageLeadingLogo" class="team-logo-img hidden" src="" alt="">
+                    <div class="leading-team-name" id="stageLeadingTeam">No Bids Yet</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Bid Feed -->
+        <div class="feed-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="section-head" style="margin:0;border:none;padding:0;">Live Bid Ticker</h2>
+            <span style="font-size:11px;color:var(--muted);">Auto-syncing</span>
+          </div>
+          <div id="bidFeed" class="bid-feed">
+            <div style="color:var(--muted);font-size:13px;text-align:center;margin-top:40px;">No bids placed on current player yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teams Remaining Purse Strip -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 class="section-head" style="margin:0;border:none;padding:0;">Teams Purse (Coins)</h2>
+        <span style="font-size:12px;color:var(--muted);" id="teamsSummaryCount">0 Teams</span>
+      </div>
+      <div id="teamsPurseStrip" class="teams-strip"></div>
+    </section>
+
+    <!-- ================= 2. TEAM SQUADS VIEW ================= -->
+    <section id="squadsView" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+        <div>
+          <h2 class="section-head" style="margin:0;border:none;padding:0;">Team-Wise Squads & Purse</h2>
+          <p style="margin:2px 0 0;font-size:13px;color:var(--muted);">Complete list of players bought by each team.</p>
+        </div>
+        <button type="button" class="mini-btn" onclick="exportAuctionCSV()">Export Auction CSV</button>
+      </div>
+      <div id="squadsGrid" class="squads-grid"></div>
+    </section>
+
+    <!-- ================= 3. PLAYERS POOL VIEW ================= -->
+    <section id="poolView" class="hidden">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+          <h2 class="section-head" style="margin:0;border:none;padding:0;">Players Pool</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select id="poolRoleFilter" onchange="renderPoolView()" style="width:auto;padding:7px 12px;font-size:12.5px;border-radius:999px;">
+              <option value="all">All Roles</option>
+              <option value="Batsman">Batsman</option>
+              <option value="Bowler">Bowler</option>
+              <option value="All-rounder">All-rounder</option>
+              <option value="Hitter">Hitter</option>
+              <option value="Wicketkeeper">Wicketkeeper</option>
+            </select>
+            <div class="filter-group">
+              <button type="button" class="filter-pill active" id="poolUpcoming" onclick="setPoolFilter('upcoming')">Upcoming</button>
+              <button type="button" class="filter-pill" id="poolSold" onclick="setPoolFilter('sold')">Sold</button>
+              <button type="button" class="filter-pill" id="poolUnsold" onclick="setPoolFilter('unsold')">Unsold</button>
+            </div>
+          </div>
+        </div>
+        <div id="poolGrid" class="pool-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================= 4. AUCTIONEER CONTROL VIEW ================= -->
+    <section id="controlView" class="hidden">
+      <div id="auctionLoginCard" class="panel" style="max-width:420px;margin:20px auto;">
+        <h2 class="section-head">Auctioneer Panel Login</h2>
+        <form onsubmit="event.preventDefault(); unlockAuctioneer();">
+          <div class="field">
+            <label for="auctionPin">Admin PIN</label>
+            <input type="password" id="auctionPin" placeholder="Enter Admin PIN" autocomplete="off" required>
+          </div>
+          <button type="submit" id="auctionLoginBtn" class="btn-primary">Unlock Auctioneer</button>
+        </form>
+      </div>
+
+      <div id="auctionControlPanel" class="hidden">
+        <div class="control-grid">
+          <!-- Left: Live Bidding Controls -->
+          <div class="panel">
+            <h2 class="section-head">Stage & Bidding Controls</h2>
+
+            <div class="field" style="margin-bottom:12px;">
+              <label for="auctionRoleFilter">Auction Set / Role Filter</label>
+              <select id="auctionRoleFilter" onchange="renderPlayerDropdown()">
+                <option value="all">All Roles</option>
+                <option value="Batsman">Batsman</option>
+                <option value="Bowler">Bowler</option>
+                <option value="All-rounder">All-rounder</option>
+                <option value="Hitter">Hitter</option>
+                <option value="Wicketkeeper">Wicketkeeper</option>
+              </select>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:14px;">
+              <div class="field">
+                <label for="playerSelect">Select Player</label>
+                <select id="playerSelect"></select>
+              </div>
+              <div class="field">
+                <label for="basePriceInput">Base Price (Coins)</label>
+                <input type="number" id="basePriceInput" value="100" min="0" step="50">
+              </div>
+            </div>
+
+            <label class="check-row" style="margin-top:0;">
+              <input type="checkbox" id="includeUnpaidToggle" onchange="renderPlayerDropdown()">
+              <span>Include Unverified / Pending-Payment Players in Pool</span>
+            </label>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;">
+              <button type="button" class="btn-primary" onclick="sendSelectedPlayerToStage()">Put on Stage</button>
+              <button type="button" class="btn-secondary" onclick="pickNextPlayer()">Next Available →</button>
+            </div>
+
+            <h2 class="section-head">Place Bid for Team</h2>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div class="field">
+                <label for="bidIncrement">Quick Increment (Coins)</label>
+                <select id="bidIncrement">
+                  <option value="50">+50 Coins</option>
+                  <option value="100" selected>+100 Coins</option>
+                  <option value="200">+200 Coins</option>
+                  <option value="500">+500 Coins</option>
+                  <option value="1000">+1000 Coins</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="customBidCoins">Or Custom Total (Coins)</label>
+                <input type="number" id="customBidCoins" placeholder="e.g. 500" min="0" step="50">
+              </div>
+            </div>
+
+            <div id="bidTeamButtons" class="bid-team-grid"></div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px;">
+              <button type="button" class="btn-secondary" onclick="undoLastBid()">Undo Bid</button>
+              <button type="button" class="btn-primary" style="background:var(--emerald);color:#000;" onclick="finalizeCurrentPlayer('SOLD')">SOLD ✓</button>
+              <button type="button" class="btn-secondary" style="border-color:rgba(239,68,68,0.5);color:#fca5a5;" onclick="finalizeCurrentPlayer('UNSOLD')">UNSOLD ✕</button>
+            </div>
+            <button type="button" class="btn-secondary" style="margin-top:10px;" onclick="resetStage()">Clear Stage</button>
+          </div>
+
+          <!-- Right: Teams & Coins Purse Setup -->
+          <div class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <h2 class="section-head" style="margin:0;border:none;padding:0;">Teams & Coins Purse</h2>
+              <button type="button" class="mini-btn" onclick="addTeamRow()">+ Add Team</button>
+            </div>
+            <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">
+              Jab sabhi teams ke final purse (Coins) aa jayein, yahan Team Name, Purse Coins, aur Team Logo URL fill karke <strong>Save Teams</strong> dabao.
+            </p>
+
+            <div id="teamEditorList"></div>
+
+            <button type="button" class="btn-primary" style="margin-top:12px;" onclick="saveTeamsConfig()">Save Teams & Purse</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Mokamo Premier League · Season 2 (2027) · <strong>credit@umar-risalat</strong>
+    </footer>
+  </main>
+
+  <script src="auction.js"></script>
+</body>
+</html>

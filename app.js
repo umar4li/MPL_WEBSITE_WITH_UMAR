@@ -3,13 +3,13 @@
    Frontend logic — Google Apps Script backend
 ===================================================================== */
 
-const UPI_ID = '9661926530@ybl';
+const UPI_ID = '9137097296@ybl';
 const UPI_PAYEE_NAME = 'Mokamo Premier League';
+const FEE = 100;
 
 /* =====================================================================
    EMAILJS
 ===================================================================== */
-
 const EMAILJS_PUBLIC_KEY  = 'HAAG1uFdaMt33DEPj';
 const EMAILJS_SERVICE_ID  = 'service_tz3yoya';
 const EMAILJS_TEMPLATE_ID = 'template_kwpqnfu';
@@ -30,10 +30,7 @@ if (emailNotificationsReady()) {
 }
 
 function notifyAdminByEmail(entry, result) {
-  if (!emailNotificationsReady()) {
-    console.warn('Email notifications are not configured.');
-    return;
-  }
+  if (!emailNotificationsReady()) return;
 
   const params = {
     to_email: ADMIN_EMAIL,
@@ -54,33 +51,28 @@ function notifyAdminByEmail(entry, result) {
   };
 
   emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, params)
-    .then(() => {
-      console.log('Admin notified by email for', params.registration_id);
-    })
-    .catch((err) => {
-      console.error('Email notification failed:', err);
-    });
+    .then(() => console.log('Admin notified by email for', params.registration_id))
+    .catch((err) => console.error('Email notification failed:', err));
 }
 
 /* =====================================================================
    GOOGLE APPS SCRIPT API
 ===================================================================== */
-
 const API_URL =
   'https://script.google.com/macros/s/AKfycbxhXLRdU-0Ft9-KJBUkxBREQxNLPHxK8tKj6Y-wmL6mdMFRDkaGrGTmn-GzY2PeH003/exec';
-
-const FEE = 99.18;
 
 let allRegs = [];
 let currentAdminPin = '';
 let adminFilter = 'all';
+let submittedPassData = null;
 window.registrationSubmitted = false;
 
 const previewUrls = {
   player: null,
   payment: null,
   reviewPlayer: null,
-  reviewPayment: null
+  reviewPayment: null,
+  passAvatar: null
 };
 
 function setObjectUrl(key, file) {
@@ -95,140 +87,52 @@ function setObjectUrl(key, file) {
 }
 
 /* =====================================================================
-   VIEW
+   VIEW ROUTING
 ===================================================================== */
-
 function showView(view) {
   const registerView = document.getElementById('registerView');
+  const statusView = document.getElementById('statusView');
   const adminView = document.getElementById('adminView');
-  const navRegister = document.getElementById('navRegister');
-  const navAdmin = document.getElementById('navAdmin');
-  const mainWrap = document.getElementById('mainWrap');
 
-  if (registerView) {
-    registerView.classList.toggle('hidden', view !== 'register');
-  }
-  if (adminView) {
-    adminView.classList.toggle('hidden', view !== 'admin');
-  }
-  if (navRegister) {
-    navRegister.classList.toggle('active', view === 'register');
-  }
-  if (navAdmin) {
-    navAdmin.classList.toggle('active', view === 'admin');
-  }
+  const navRegister = document.getElementById('navRegister');
+  const navStatus = document.getElementById('navStatus');
+  const navAdmin = document.getElementById('navAdmin');
+  const mainContainer = document.getElementById('mainContainer');
+
+  registerView?.classList.toggle('hidden', view !== 'register');
+  statusView?.classList.toggle('hidden', view !== 'status');
+  adminView?.classList.toggle('hidden', view !== 'admin');
+
+  navRegister?.classList.toggle('active', view === 'register');
+  navStatus?.classList.toggle('active', view === 'status');
+  navAdmin?.classList.toggle('active', view === 'admin');
 
   if (view === 'admin') {
-    const loginCard = document.getElementById('loginCard');
     const dashCard = document.getElementById('dashCard');
-    const isLoggedIn = loginCard && dashCard && !dashCard.classList.contains('hidden');
-
-    if (mainWrap) {
-      mainWrap.classList.toggle('admin-wide', isLoggedIn);
-    }
-    if (isLoggedIn) {
-      loadRegistrations();
-    }
-  } else if (mainWrap) {
-    mainWrap.classList.remove('admin-wide');
+    const isLoggedIn = dashCard && !dashCard.classList.contains('hidden');
+    mainContainer?.classList.toggle('wide', isLoggedIn);
+    if (isLoggedIn) loadRegistrations();
+  } else {
+    mainContainer?.classList.remove('wide');
   }
 }
 
 /* =====================================================================
-   STEPS
+   STEPPER & NAVIGATION
 ===================================================================== */
-
 function setActiveStep(step) {
-  const step1 = document.getElementById('stepDot1');
-  const step2 = document.getElementById('stepDot2');
-  const step3 = document.getElementById('stepDot3');
-
-  if (step1) step1.classList.toggle('active', step === 1);
-  if (step2) step2.classList.toggle('active', step === 2);
-  if (step3) step3.classList.toggle('active', step === 3);
-}
-
-/* =====================================================================
-   REVIEW
-===================================================================== */
-
-function refreshReview() {
-  const role = document.querySelector('input[name="role"]:checked');
-
-  document.getElementById('reviewName').textContent =
-    (document.getElementById('firstName').value.trim() + ' ' +
-     document.getElementById('lastName').value.trim()).trim() || '-';
-  document.getElementById('reviewAge').textContent =
-    document.getElementById('age').value || '-';
-  document.getElementById('reviewJersey').textContent =
-    document.getElementById('jersey').value || '-';
-  document.getElementById('reviewPhone').textContent =
-    document.getElementById('phone').value.trim() || '-';
-  document.getElementById('reviewEmail').textContent =
-    document.getElementById('email').value.trim() || '-';
-  document.getElementById('reviewRole').textContent =
-    role ? role.value : '-';
-  document.getElementById('reviewTshirt').textContent =
-    document.getElementById('tshirt').value || '-';
-  document.getElementById('reviewCity').textContent =
-    document.getElementById('city').value.trim() || '-';
-  document.getElementById('reviewPaymentRef').textContent =
-    document.getElementById('paymentRef').value.trim() || '-';
-  document.getElementById('reviewPaymentTo').textContent =
-    '₹' + FEE.toFixed(2) + ' → ' + UPI_ID;
-
-  const box = document.getElementById('reviewScreenshotBox');
-  if (!box) return;
-  box.innerHTML = '';
-
-  const playerPhotoInput = document.getElementById('playerPhoto');
-  const playerPhotoFile = playerPhotoInput && playerPhotoInput.files[0];
-
-  if (playerPhotoFile) {
-    const title = document.createElement('div');
-    title.textContent = 'Player Photo';
-    title.style.cssText =
-      'font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;';
-    box.appendChild(title);
-
-    const playerImg = document.createElement('img');
-    playerImg.alt = 'Player photo';
-    playerImg.src = setObjectUrl('reviewPlayer', playerPhotoFile);
-    playerImg.style.cssText =
-      'max-width:180px;max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:12px;';
-    box.appendChild(playerImg);
-  } else {
-    setObjectUrl('reviewPlayer', null);
-  }
-
-  const screenshotInput = document.getElementById('paymentScreenshot');
-  const screenshot = screenshotInput && screenshotInput.files[0];
-
-  if (screenshot) {
-    const title = document.createElement('div');
-    title.textContent = 'Payment Screenshot';
-    title.style.cssText =
-      'font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;';
-    box.appendChild(title);
-
-    const img = document.createElement('img');
-    img.alt = 'Payment screenshot';
-    img.src = setObjectUrl('reviewPayment', screenshot);
-    img.style.cssText =
-      'max-width:100%;max-height:260px;border-radius:10px;border:1px solid var(--border-strong);';
-    box.appendChild(img);
-  } else {
-    setObjectUrl('reviewPayment', null);
-  }
-
-  if (!playerPhotoFile && !screenshot) {
-    box.textContent = 'No image selected.';
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById('stepItem' + i);
+    if (!el) continue;
+    el.classList.toggle('active', i === step);
+    el.classList.toggle('done', i < step);
   }
 }
 
-/* =====================================================================
-   STEP VALIDATION & NAVIGATION
-===================================================================== */
+function getSelectedTshirt() {
+  const checked = document.querySelector('input[name="tshirt"]:checked');
+  return checked ? checked.value : 'M';
+}
 
 function validateDetailsStep() {
   const form = document.getElementById('cricketForm');
@@ -260,6 +164,7 @@ function goToStep(step) {
     document.getElementById('paymentView').classList.add('hidden');
     document.getElementById('successCard').classList.add('hidden');
     setActiveStep(1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
 
@@ -268,12 +173,12 @@ function goToStep(step) {
       goToStep(1);
       return;
     }
-
     document.getElementById('cricketForm').classList.add('hidden');
     document.getElementById('paymentView').classList.remove('hidden');
     document.getElementById('successCard').classList.add('hidden');
     setActiveStep(2);
     generateUpiQr();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
 
@@ -284,78 +189,105 @@ function goToStep(step) {
     }
 
     const paymentRef = document.getElementById('paymentRef').value.trim();
-    const screenshotInput = document.getElementById('paymentScreenshot');
-    const screenshot = screenshotInput && screenshotInput.files[0];
+    const screenshot = document.getElementById('paymentScreenshot')?.files[0];
 
     if (!paymentRef && !screenshot) {
-      alert('Please enter the transaction ID / UTR OR upload the successful payment screenshot.');
+      alert('Please enter the Transaction ID / UTR OR upload the payment screenshot.');
       goToStep(2);
       return;
     }
 
     refreshReview();
-
     document.getElementById('cricketForm').classList.add('hidden');
     document.getElementById('paymentView').classList.add('hidden');
     document.getElementById('successCard').classList.remove('hidden');
     document.getElementById('reviewPanel').classList.remove('hidden');
     document.getElementById('submittedPanel').classList.add('hidden');
     setActiveStep(3);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
 
-function goToPayment() {
-  goToStep(2);
-}
+/* =====================================================================
+   REVIEW PANEL
+===================================================================== */
+function refreshReview() {
+  const role = document.querySelector('input[name="role"]:checked');
 
-function backToDetails() {
-  goToStep(1);
+  document.getElementById('reviewName').textContent =
+    (document.getElementById('firstName').value.trim() + ' ' +
+     document.getElementById('lastName').value.trim()).trim() || '-';
+  document.getElementById('reviewAge').textContent = document.getElementById('age').value || '-';
+  document.getElementById('reviewJersey').textContent = '#' + (document.getElementById('jersey').value || '-');
+  document.getElementById('reviewPhone').textContent = document.getElementById('phone').value.trim() || '-';
+  document.getElementById('reviewEmail').textContent = document.getElementById('email').value.trim() || '-';
+  document.getElementById('reviewRole').textContent = role ? role.value : '-';
+  document.getElementById('reviewTshirt').textContent = getSelectedTshirt();
+  document.getElementById('reviewCity').textContent = document.getElementById('city').value.trim() || '-';
+  document.getElementById('reviewPaymentRef').textContent = document.getElementById('paymentRef').value.trim() || '-';
+  document.getElementById('reviewPaymentTo').textContent = '₹' + FEE.toFixed(2) + ' → ' + UPI_ID;
+
+  const box = document.getElementById('reviewScreenshotBox');
+  if (!box) return;
+  box.innerHTML = '';
+
+  const playerPhotoFile = document.getElementById('playerPhoto')?.files[0];
+  if (playerPhotoFile) {
+    const div = document.createElement('div');
+    div.className = 'media-box';
+    div.innerHTML = '<b>Player Photo</b>';
+    const img = document.createElement('img');
+    img.alt = 'Player photo';
+    img.src = setObjectUrl('reviewPlayer', playerPhotoFile);
+    div.appendChild(img);
+    box.appendChild(div);
+  } else {
+    setObjectUrl('reviewPlayer', null);
+  }
+
+  const screenshot = document.getElementById('paymentScreenshot')?.files[0];
+  if (screenshot) {
+    const div = document.createElement('div');
+    div.className = 'media-box';
+    div.innerHTML = '<b>Payment Screenshot</b>';
+    const img = document.createElement('img');
+    img.alt = 'Payment screenshot';
+    img.src = setObjectUrl('reviewPayment', screenshot);
+    div.appendChild(img);
+    box.appendChild(div);
+  } else {
+    setObjectUrl('reviewPayment', null);
+  }
 }
 
 /* =====================================================================
    UPI
 ===================================================================== */
-
 function buildUpiUri() {
   const note = encodeURIComponent('Mokamo Premier League Season 2 Registration 2027');
   const pn = encodeURIComponent(UPI_PAYEE_NAME);
   const pa = encodeURIComponent(UPI_ID);
-
-  return (
-    'upi://pay?pa=' + pa +
-    '&pn=' + pn +
-    '&am=' + FEE.toFixed(2) +
-    '&cu=INR&tn=' + note
-  );
+  return `upi://pay?pa=${pa}&pn=${pn}&am=${FEE.toFixed(2)}&cu=INR&tn=${note}`;
 }
 
 function generateUpiQr() {
   const img = document.getElementById('upiQrImg');
   const idText = document.getElementById('upiIdText');
   const deepLink = document.getElementById('upiDeepLink');
-
   if (!img || !idText) return;
 
   const upiUri = buildUpiUri();
-  const qrApiUrl =
-    'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' +
-    encodeURIComponent(upiUri);
-
-  img.src = qrApiUrl;
+  img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(upiUri);
   idText.textContent = UPI_ID;
-  if (deepLink) {
-    deepLink.href = upiUri;
-  }
+  if (deepLink) deepLink.href = upiUri;
 }
 
 function copyUpiId() {
   const msg = document.getElementById('upiCopiedMsg');
   const showCopied = () => {
     if (!msg) return;
-    msg.style.visibility = 'visible';
-    setTimeout(() => {
-      msg.style.visibility = 'hidden';
-    }, 1500);
+    msg.textContent = 'UPI ID copied to clipboard!';
+    setTimeout(() => { msg.textContent = ''; }, 1800);
   };
 
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -370,12 +302,10 @@ function copyUpiId() {
 /* =====================================================================
    IMAGE PREVIEWS
 ===================================================================== */
-
-function previewImageFile(event, boxId, urlKey, altText, maxHeight) {
+function previewImageFile(event, boxId, urlKey, altText) {
   const file = event.target.files[0];
   const box = document.getElementById(boxId);
   if (!box) return;
-
   box.innerHTML = '';
 
   if (!file) {
@@ -395,38 +325,21 @@ function previewImageFile(event, boxId, urlKey, altText, maxHeight) {
   const img = document.createElement('img');
   img.src = setObjectUrl(urlKey, file);
   img.alt = altText;
-  if (maxHeight) {
-    img.style.maxWidth = '100%';
-    img.style.maxHeight = maxHeight;
-    img.style.borderRadius = '10px';
-  }
   box.appendChild(img);
   box.classList.remove('hidden');
 }
 
 function previewPaymentScreenshot(event) {
-  previewImageFile(
-    event,
-    'paymentScreenshotPreview',
-    'payment',
-    'Payment screenshot preview'
-  );
+  previewImageFile(event, 'paymentScreenshotPreview', 'payment', 'Payment screenshot preview');
 }
 
 function previewPlayerPhoto(event) {
-  previewImageFile(
-    event,
-    'playerPhotoPreview',
-    'player',
-    'Player photo preview',
-    '240px'
-  );
+  previewImageFile(event, 'playerPhotoPreview', 'player', 'Player photo preview');
 }
 
 /* =====================================================================
-   API
+   API CLIENT
 ===================================================================== */
-
 function apiReady() {
   return API_URL && !API_URL.includes('PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE');
 }
@@ -449,23 +362,9 @@ async function apiRequest(payload) {
   return data;
 }
 
-async function getAllRegs(pin) {
-  const data = await apiRequest({ action: 'list', pin: pin });
-  return data.registrations || [];
-}
-
-async function saveRegistration(entry) {
-  return await apiRequest({ action: 'submit', registration: entry });
-}
-
-async function verifyRegistration(id, pin) {
-  return await apiRequest({ action: 'verify', id: id, pin: pin });
-}
-
 /* =====================================================================
-   FILE TO BASE64 - MOBILE SAFE
+   IMAGE COMPRESSION (MOBILE SAFE)
 ===================================================================== */
-
 function fileToDataURL(file) {
   return new Promise((resolve, reject) => {
     if (!file) {
@@ -507,55 +406,30 @@ function fileToDataURL(file) {
           }
 
           ctx.drawImage(img, 0, 0, width, height);
-
-          let compressedDataURL;
-          try {
-            compressedDataURL = canvas.toDataURL('image/jpeg', 0.72);
-          } catch (error) {
-            resolve(originalDataURL);
-            return;
-          }
-
-          if (!compressedDataURL || compressedDataURL === 'data:,') {
-            resolve(originalDataURL);
-            return;
-          }
-
-          resolve(compressedDataURL);
-        } catch (error) {
+          const compressed = canvas.toDataURL('image/jpeg', 0.72);
+          resolve(!compressed || compressed === 'data:,' ? originalDataURL : compressed);
+        } catch (err) {
           resolve(originalDataURL);
         }
       };
 
-      img.onerror = function () {
-        resolve(originalDataURL);
-      };
-
+      img.onerror = () => resolve(originalDataURL);
       img.src = originalDataURL;
     };
 
-    reader.onerror = function () {
-      reject(new Error('Could not read the selected image. Please select it again.'));
-    };
-
-    reader.onabort = function () {
-      reject(new Error('Image reading was cancelled. Please select it again.'));
-    };
-
+    reader.onerror = () => reject(new Error('Could not read the selected image.'));
+    reader.onabort = () => reject(new Error('Image reading was cancelled.'));
     reader.readAsDataURL(file);
   });
 }
 
 /* =====================================================================
-   GET FORM DATA
+   SUBMIT REGISTRATION
 ===================================================================== */
-
 async function getFormData() {
   const role = document.querySelector('input[name="role"]:checked');
-  const screenshotInput = document.getElementById('paymentScreenshot');
-  const screenshotFile = screenshotInput && screenshotInput.files[0];
-  const playerPhotoInput = document.getElementById('playerPhoto');
-  const playerPhotoFile = playerPhotoInput && playerPhotoInput.files[0];
+  const screenshotFile = document.getElementById('paymentScreenshot')?.files[0];
+  const playerPhotoFile = document.getElementById('playerPhoto')?.files[0];
 
   return {
     id: 'REG-' + Date.now(),
@@ -566,7 +440,7 @@ async function getFormData() {
     phone: document.getElementById('phone').value.trim(),
     email: document.getElementById('email').value.trim(),
     role: role ? role.value : '',
-    tshirt: document.getElementById('tshirt').value,
+    tshirt: getSelectedTshirt(),
     state: document.getElementById('state').value.trim(),
     city: document.getElementById('city').value.trim(),
     playerPhoto: await fileToDataURL(playerPhotoFile),
@@ -581,25 +455,15 @@ async function getFormData() {
   };
 }
 
-/* =====================================================================
-   SUBMIT REGISTRATION
-===================================================================== */
-
 async function submitRegistration() {
   if (window.registrationSubmitted) return;
 
   const paymentRef = document.getElementById('paymentRef').value.trim();
-  const screenshotInput = document.getElementById('paymentScreenshot');
-  const screenshot = screenshotInput && screenshotInput.files[0];
+  const screenshot = document.getElementById('paymentScreenshot')?.files[0];
 
   if (!paymentRef && !screenshot) {
-    alert('Please enter the transaction ID / UTR OR upload the successful payment screenshot.');
+    alert('Please enter the Transaction ID / UTR OR upload the payment screenshot.');
     goToStep(2);
-    return;
-  }
-
-  if (!apiReady()) {
-    alert('The registration server is not connected yet. Please check the Apps Script Web App URL.');
     return;
   }
 
@@ -611,24 +475,45 @@ async function submitRegistration() {
 
   try {
     const entry = await getFormData();
-    const result = await saveRegistration(entry);
+    const result = await apiRequest({ action: 'submit', registration: entry });
 
     notifyAdminByEmail(entry, result);
     window.registrationSubmitted = true;
 
-    const reviewPanel = document.getElementById('reviewPanel');
-    const submittedPanel = document.getElementById('submittedPanel');
+    const regId = result.id || entry.id;
+    submittedPassData = {
+      id: regId,
+      name: (entry.firstName + ' ' + entry.lastName).trim(),
+      jersey: entry.jersey,
+      role: entry.role,
+      tshirt: entry.tshirt,
+      city: entry.city,
+      photoDataUrl: entry.playerPhoto
+    };
 
-    if (reviewPanel) reviewPanel.classList.add('hidden');
-    if (submittedPanel) submittedPanel.classList.remove('hidden');
+    document.getElementById('reviewPanel')?.classList.add('hidden');
+    document.getElementById('submittedPanel')?.classList.remove('hidden');
 
     const successMsg = document.getElementById('successMsg');
     if (successMsg) {
       successMsg.textContent =
-        entry.firstName +
-        ', Registration successfully submitted for Mokamo Premier League Season 2 (2027). ' +
-        'Your Registration ID is ' + (result.id || entry.id) + '.';
+        `${entry.firstName}, your registration is submitted! Save your Registration ID: ${regId}.`;
     }
+
+    document.getElementById('passId').textContent = regId;
+    document.getElementById('passName').textContent = submittedPassData.name;
+    document.getElementById('passJersey').textContent = '#' + entry.jersey;
+    document.getElementById('passTshirt').textContent = entry.tshirt;
+    document.getElementById('passRole').textContent = entry.role;
+    document.getElementById('passCity').textContent = entry.city || 'Giridih';
+
+    const playerPhotoFile = document.getElementById('playerPhoto')?.files[0];
+    const avatarEl = document.getElementById('passAvatar');
+    if (avatarEl && playerPhotoFile) {
+      avatarEl.src = setObjectUrl('passAvatar', playerPhotoFile);
+    }
+
+    setActiveStep(4);
   } catch (e) {
     console.error(e);
     alert(e.message || 'Registration could not be submitted.');
@@ -641,59 +526,172 @@ async function submitRegistration() {
 }
 
 /* =====================================================================
-   ADMIN LOGIN & DASHBOARD
+   DOWNLOAD DIGITAL PLAYER PASS (PNG)
 ===================================================================== */
+function downloadPlayerPass() {
+  if (!submittedPassData) return;
 
+  const canvas = document.createElement('canvas');
+  canvas.width = 840;
+  canvas.height = 460;
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  ctx.fillStyle = '#0d1118';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Border
+  ctx.strokeStyle = '#e8b83a';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+
+  // Header bar
+  ctx.fillStyle = '#18140b';
+  ctx.fillRect(17, 17, canvas.width - 34, 86);
+
+  ctx.fillStyle = '#e8b83a';
+  ctx.font = 'bold 30px Oswald, sans-serif';
+  ctx.fillText('MOKAMO PREMIER LEAGUE · SEASON 2 (2027)', 42, 66);
+
+  ctx.fillStyle = '#9aa3b2';
+  ctx.font = 'bold 18px Inter, sans-serif';
+  ctx.fillText('ID: ' + submittedPassData.id, 42, 92);
+
+  // Details
+  ctx.fillStyle = '#f8f5ec';
+  ctx.font = 'bold 40px Oswald, sans-serif';
+  ctx.fillText(submittedPassData.name.toUpperCase(), 260, 175);
+
+  ctx.fillStyle = '#e8b83a';
+  ctx.font = 'bold 26px Oswald, sans-serif';
+  ctx.fillText('JERSEY #' + submittedPassData.jersey + '   |   ' + submittedPassData.role.toUpperCase(), 260, 222);
+
+  ctx.fillStyle = '#9aa3b2';
+  ctx.font = '22px Inter, sans-serif';
+  ctx.fillText('T-Shirt Size: ' + submittedPassData.tshirt, 260, 276);
+  ctx.fillText('City: ' + (submittedPassData.city || 'Giridih'), 260, 314);
+  ctx.fillText('Entry Fee: ₹100 (Submitted)', 260, 352);
+
+  ctx.fillStyle = '#b68a1c';
+  ctx.font = 'bold 16px Inter, sans-serif';
+  ctx.fillText('Official Digital Player Pass · credit@umar-risalat', 42, 418);
+
+  const finishDownload = () => {
+    const link = document.createElement('a');
+    link.download = `MPL-Pass-${submittedPassData.id}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  if (submittedPassData.photoDataUrl) {
+    const img = new Image();
+    img.onload = () => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(42, 134, 185, 225, 14);
+      ctx.clip();
+      ctx.drawImage(img, 42, 134, 185, 225);
+      ctx.restore();
+      ctx.strokeStyle = '#e8b83a';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(42, 134, 185, 225);
+      finishDownload();
+    };
+    img.onerror = finishDownload;
+    img.src = submittedPassData.photoDataUrl;
+  } else {
+    finishDownload();
+  }
+}
+
+/* =====================================================================
+   PUBLIC STATUS CHECK
+===================================================================== */
+async function checkPlayerStatus() {
+  const input = document.getElementById('statusQuery');
+  const btn = document.getElementById('statusBtn');
+  const resultBox = document.getElementById('statusResult');
+  if (!input || !resultBox) return;
+
+  const query = input.value.trim();
+  if (!query) return;
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Checking...';
+  }
+
+  try {
+    const data = await apiRequest({ action: 'status', query: query });
+    const r = data.registration;
+    const badgeClass = r.paid ? 'paid' : 'pending';
+    const statusText = r.paid ? 'Verified & Paid (₹100)' : 'Pending Organizer Verification';
+
+    resultBox.innerHTML = `
+      <div class="review-grid">
+        <div class="review-cell"><b>Registration ID</b><span>${escapeHtml(r.id)}</span></div>
+        <div class="review-cell"><b>Payment Status</b><span class="badge ${badgeClass}">${escapeHtml(statusText)}</span></div>
+        <div class="review-cell"><b>Player Name</b><span>${escapeHtml((r.firstName + ' ' + r.lastName).trim())}</span></div>
+        <div class="review-cell"><b>Jersey & Role</b><span>#${escapeHtml(r.jersey)} · ${escapeHtml(r.role)}</span></div>
+      </div>
+    `;
+    resultBox.classList.remove('hidden');
+  } catch (e) {
+    resultBox.innerHTML = `<div class="info-box" style="border-color:rgba(239,68,68,0.45);color:#fca5a5;">${escapeHtml(e.message)}</div>`;
+    resultBox.classList.remove('hidden');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Check';
+    }
+  }
+}
+
+/* =====================================================================
+   ADMIN DASHBOARD
+===================================================================== */
 async function checkPin() {
   const input = document.getElementById('adminPin');
   const loginCard = document.getElementById('loginCard');
   const dashCard = document.getElementById('dashCard');
-  const mainWrap = document.getElementById('mainWrap');
-  const button = document.getElementById('adminLoginBtn');
+  const mainContainer = document.getElementById('mainContainer');
+  const btn = document.getElementById('adminLoginBtn');
 
   if (!input || !loginCard || !dashCard) return;
-
   const val = input.value.trim();
-  if (!val) {
-    alert('Enter the admin PIN.');
-    return;
-  }
+  if (!val) return;
 
-  if (!apiReady()) {
-    alert('The Google Sheet backend is not connected yet.');
-    return;
-  }
-
-  if (button) {
-    button.disabled = true;
-    button.textContent = 'Checking...';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Verifying...';
   }
 
   try {
-    allRegs = await getAllRegs(val);
+    const data = await apiRequest({ action: 'list', pin: val });
+    allRegs = data.registrations || [];
     currentAdminPin = val;
 
     loginCard.classList.add('hidden');
     dashCard.classList.remove('hidden');
-    if (mainWrap) mainWrap.classList.add('admin-wide');
+    mainContainer?.classList.add('wide');
 
     renderStats();
     renderTable();
   } catch (e) {
     alert(e.message || 'Wrong PIN or server error.');
   } finally {
-    if (button) {
-      button.disabled = false;
-      button.textContent = 'Enter dashboard';
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Unlock Dashboard';
     }
   }
 }
 
 async function loadRegistrations() {
-  if (!apiReady()) return;
-
+  if (!currentAdminPin) return;
   try {
-    allRegs = await getAllRegs(currentAdminPin);
+    const data = await apiRequest({ action: 'list', pin: currentAdminPin });
+    allRegs = data.registrations || [];
     renderStats();
     renderTable();
   } catch (e) {
@@ -713,17 +711,24 @@ function setAdminFilter(filter) {
 function renderStats() {
   const total = allRegs.length;
   const paid = allRegs.filter(r => r.paid === true).length;
+  const pending = total - paid;
   const revenue = allRegs
     .filter(r => r.paid === true)
     .reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0);
 
-  const totalEl = document.getElementById('statTotal');
-  const paidEl = document.getElementById('statPaid');
-  const revenueEl = document.getElementById('statRevenue');
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statPaid').textContent = paid;
+  document.getElementById('statPending').textContent = pending;
+  document.getElementById('statRevenue').textContent = '₹' + revenue.toFixed(2);
 
-  if (totalEl) totalEl.textContent = total;
-  if (paidEl) paidEl.textContent = paid;
-  if (revenueEl) revenueEl.textContent = '₹' + revenue.toFixed(2);
+  const roles = ['Batsman', 'Bowler', 'All-rounder', 'Hitter', 'Wicketkeeper'];
+  const roleBox = document.getElementById('roleStats');
+  if (roleBox) {
+    roleBox.innerHTML = roles.map(role => {
+      const count = allRegs.filter(r => String(r.role || '').toLowerCase() === role.toLowerCase()).length;
+      return `<div class="role-stat-pill">${escapeHtml(role)}: <strong>${count}</strong></div>`;
+    }).join('');
+  }
 }
 
 function formatDate(isoStr) {
@@ -735,8 +740,8 @@ function formatDate(isoStr) {
 }
 
 function renderTable() {
-  const searchBox = document.getElementById('searchBox');
   const body = document.getElementById('regBody');
+  const searchBox = document.getElementById('searchBox');
   if (!body) return;
 
   const search = searchBox ? searchBox.value.trim().toLowerCase() : '';
@@ -748,56 +753,49 @@ function renderTable() {
     .filter(r => {
       if (adminFilter === 'paid' && !r.paid) return false;
       if (adminFilter === 'pending' && r.paid) return false;
-
       if (!search) return true;
-      const name = ((r.firstName || '') + ' ' + (r.lastName || '')).toLowerCase();
-      const phone = String(r.phone || '').toLowerCase();
-      const email = String(r.email || '').toLowerCase();
-      const paymentRef = String(r.paymentRef || '').toLowerCase();
 
+      const name = ((r.firstName || '') + ' ' + (r.lastName || '')).toLowerCase();
       return name.includes(search) ||
-        phone.includes(search) ||
-        email.includes(search) ||
-        paymentRef.includes(search);
+        String(r.phone || '').toLowerCase().includes(search) ||
+        String(r.paymentRef || '').toLowerCase().includes(search) ||
+        String(r.id || '').toLowerCase().includes(search);
     });
 
   if (filtered.length === 0) {
-    const tr = document.createElement('tr');
-    tr.innerHTML = '<td colspan="16" style="text-align:center;color:var(--muted);padding:18px;">No registrations found.</td>';
-    body.appendChild(tr);
+    body.innerHTML = '<tr><td colspan="16" style="text-align:center;color:var(--muted);padding:20px;">No registrations found.</td></tr>';
     return;
   }
 
   filtered.forEach(r => {
     const tr = document.createElement('tr');
-
     const paymentHtml = r.paid
-      ? '<span class="tag paid">Paid ₹' + escapeHtml(r.amount) + '</span>'
-      : '<span class="tag pending">Pending</span>';
+      ? `<span class="badge paid">Paid ₹${escapeHtml(r.amount)}</span>`
+      : '<span class="badge pending">Pending</span>';
 
     const actionHtml = r.paid
-      ? '<button class="verify-btn" disabled>Verified</button>'
-      : '<button class="verify-btn" onclick="markPaid(\'' + escapeHtml(r.id) + '\')">Verify & Mark Paid</button>';
+      ? '<button class="mini-btn" disabled>Verified</button>'
+      : `<button class="mini-btn" onclick="markPaid('${escapeHtml(r.id)}')">Approve</button>`;
 
     const screenshotHtml = r.screenshotUrl
-      ? '<a class="verify-btn" href="' + escapeHtml(r.screenshotUrl) + '" target="_blank" rel="noopener">View</a>'
+      ? `<a class="mini-btn" href="${escapeHtml(r.screenshotUrl)}" target="_blank" rel="noopener">View</a>`
       : '-';
 
     const playerPhotoHtml = r.playerPhotoUrl
-      ? '<a class="verify-btn" href="' + escapeHtml(r.playerPhotoUrl) + '" target="_blank" rel="noopener">Photo</a>'
+      ? `<a class="mini-btn" href="${escapeHtml(r.playerPhotoUrl)}" target="_blank" rel="noopener">Photo</a>`
       : '-';
 
     tr.innerHTML = `
       <td>${escapeHtml(r.serialNumber || '-')}</td>
-      <td>${escapeHtml(r.firstName)}</td>
-      <td>${escapeHtml(r.lastName)}</td>
-      <td>${escapeHtml(r.age)}</td>
-      <td>${escapeHtml(r.jersey)}</td>
-      <td>${escapeHtml(r.phone)}</td>
+      <td>${escapeHtml(r.firstName || '-')}</td>
+      <td>${escapeHtml(r.lastName || '-')}</td>
+      <td>${escapeHtml(r.age || '-')}</td>
+      <td>${escapeHtml(r.jersey || '-')}</td>
+      <td>${escapeHtml(r.phone || '-')}</td>
       <td>${escapeHtml(r.email || '-')}</td>
-      <td>${escapeHtml(r.role)}</td>
-      <td>${escapeHtml(r.tshirt)}</td>
-      <td>${escapeHtml(r.city)}</td>
+      <td>${escapeHtml(r.role || '-')}</td>
+      <td>${escapeHtml(r.tshirt || '-')}</td>
+      <td>${escapeHtml(r.city || '-')}</td>
       <td>${playerPhotoHtml}</td>
       <td>${escapeHtml(r.paymentRef || '-')}</td>
       <td>${screenshotHtml}</td>
@@ -805,42 +803,28 @@ function renderTable() {
       <td>${escapeHtml(formatDate(r.registeredAt))}</td>
       <td>${actionHtml}</td>
     `;
-
     body.appendChild(tr);
   });
 }
 
-/* =====================================================================
-   MARK PAYMENT PAID
-===================================================================== */
-
 async function markPaid(id) {
   const entry = allRegs.find(r => r.id === id);
-  if (!entry) {
-    alert('Registration not found.');
-    return;
-  }
+  if (!entry) return;
 
   if (!confirm(
-    'Verify payment reference "' + (entry.paymentRef || '-') +
-    '" for ' + (entry.firstName || '') + ' ' + (entry.lastName || '') +
-    ' in your UPI app / bank statement before marking it PAID.'
+    `Verify payment reference "${entry.paymentRef || '-'}" for ${(entry.firstName || '')} ${(entry.lastName || '')} before marking PAID?`
   )) {
     return;
   }
 
   try {
-    await verifyRegistration(id, currentAdminPin);
+    await apiRequest({ action: 'verify', id: id, pin: currentAdminPin });
     alert('Payment verified successfully.');
     await loadRegistrations();
   } catch (e) {
     alert(e.message || 'Could not verify payment.');
   }
 }
-
-/* =====================================================================
-   EXPORT CSV
-===================================================================== */
 
 function exportCSV() {
   const headers = [
@@ -856,11 +840,8 @@ function exportCSV() {
     r.registeredAt, r.verifiedAt || ''
   ]);
 
-  const csv =
-    headers.join(',') + '\n' +
-    rows.map(row =>
-      row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')
-    ).join('\n');
+  const csv = headers.join(',') + '\n' +
+    rows.map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
 
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -873,20 +854,12 @@ function exportCSV() {
   URL.revokeObjectURL(url);
 }
 
-/* =====================================================================
-   ESCAPE HTML
-===================================================================== */
-
 function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str == null ? '' : String(str);
   return div.innerHTML;
 }
 
-/* =====================================================================
-   PAGE LOAD
-===================================================================== */
-
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', () => {
   generateUpiQr();
 });
