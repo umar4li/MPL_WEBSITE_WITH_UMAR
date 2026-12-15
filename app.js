@@ -6,6 +6,11 @@
 const UPI_ID = '9137097296@ybl';
 const UPI_PAYEE_NAME = 'Mokamo Premier League';
 const FEE = 100;
+const REGISTRATION_DEADLINE = new Date('2027-01-21T23:59:59+05:30').getTime();
+
+function isRegistrationClosed() {
+  return Date.now() > REGISTRATION_DEADLINE;
+}
 
 /* =====================================================================
    EMAILJS
@@ -861,5 +866,12 @@ function escapeHtml(str) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  if (isRegistrationClosed()) {
+    document.querySelector('.stepper')?.classList.add('hidden');
+    document.getElementById('cricketForm')?.classList.add('hidden');
+    document.getElementById('paymentView')?.classList.add('hidden');
+    document.getElementById('successCard')?.classList.add('hidden');
+    document.getElementById('closedView')?.classList.remove('hidden');
+  }
   generateUpiQr();
 });

@@ -44,9 +44,24 @@
         <p>Complete your player profile, upload your photo, pay the ₹100 entry fee via UPI, and get your instant digital registration pass.</p>
         <div class="hero-meta">
           <div class="meta-pill"><b>Entry Fee</b><span>₹100</span></div>
+          <div class="meta-pill"><b>Last Date</b><span>21 Jan 2027</span></div>
           <div class="meta-pill"><b>Age Limit</b><span>10 – 60 Yrs</span></div>
           <div class="meta-pill"><b>Location</b><span>Giridih, JH</span></div>
-          <div class="meta-pill"><b>Kit Included</b><span>Custom Jersey</span></div>
+        </div>
+        <div class="deadline-banner" id="deadlineBanner">
+          ⏳ Disclaimer: Registration link sirf <strong>21 January 2027</strong> tak hi open rahega. Last date ke baad registration close ho jayega.
+        </div>
+      </div>
+
+      <!-- CLOSED NOTICE (AUTO SHOWN AFTER 21 JAN 2027) -->
+      <div id="closedView" class="panel hidden" style="text-align:center;padding:36px 24px;">
+        <h2 style="font-family:'Oswald',sans-serif;font-size:28px;color:var(--gold);margin:0 0 8px;">Registrations Closed</h2>
+        <p style="color:var(--muted);font-size:14px;margin:0 0 18px;">
+          Mokamo Premier League Season 2 ke liye registration ki last date <strong>21 January 2027</strong> thi. Ab naye registrations band ho chuke hain.
+        </p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" style="max-width:220px;" onclick="showView('status')">Check Registration Status</button>
+          <a href="auction.html" class="btn-primary" style="max-width:220px;text-decoration:none;display:inline-block;">Go to Live Auction</a>
         </div>
       </div>
 
@@ -192,7 +207,7 @@
         </label>
 
         <button type="button" class="btn-primary" onclick="goToStep(2)">Continue to UPI Payment →</button>
-        <p class="note">All fields marked * are required.</p>
+        <p class="note">All fields marked * are required. Registration closes on 21 January 2027.</p>
       </form>
 
       <!-- STEP 2: PAYMENT -->
