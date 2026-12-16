@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="auction.css">
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
 </head>
 <body>
 
@@ -77,6 +78,10 @@
                     <div class="leading-team-name" id="stageLeadingTeam">No Bids Yet</div>
                   </div>
                 </div>
+              </div>
+
+              <div id="stageCardAction" class="hidden" style="margin-top:12px;">
+                <button type="button" class="mini-btn" onclick="downloadAuctionResultCard()">Download SOLD/UNSOLD Card (PNG)</button>
               </div>
             </div>
           </div>
@@ -215,6 +220,10 @@
               <button type="button" class="btn-secondary" onclick="undoLastBid()">Undo Bid</button>
               <button type="button" class="btn-primary" style="background:var(--emerald);color:#000;" onclick="finalizeCurrentPlayer('SOLD')">SOLD ✓</button>
               <button type="button" class="btn-secondary" style="border-color:rgba(239,68,68,0.5);color:#fca5a5;" onclick="finalizeCurrentPlayer('UNSOLD')">UNSOLD ✕</button>
+            </div>
+            <div id="auctionResultActions" class="hidden" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+              <button type="button" class="btn-primary" onclick="downloadAuctionResultCard()">Download Card (PNG)</button>
+              <button type="button" class="btn-secondary" style="border-color:rgba(16,185,129,0.5);color:var(--emerald);" onclick="shareResultOnWhatsApp()">Send on WhatsApp</button>
             </div>
             <button type="button" class="btn-secondary" style="margin-top:10px;" onclick="resetStage()">Clear Stage</button>
           </div>

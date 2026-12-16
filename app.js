@@ -612,6 +612,17 @@ function downloadPlayerPass() {
 /* =====================================================================
    PUBLIC STATUS CHECK
 ===================================================================== */
+let lastStatusResult = null;
+
+function driveImgUrl(url) {
+  if (!url) return '';
+  const m = String(url).match(/\/d\/([a-zA-Z0-9_-]+)/) || String(url).match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (m && m[1]) {
+    return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w600`;
+  }
+  return url;
+}
+
 async function checkPlayerStatus() {
   const input = document.getElementById('statusQuery');
   const btn = document.getElementById('statusBtn');
@@ -629,8 +640,25 @@ async function checkPlayerStatus() {
   try {
     const data = await apiRequest({ action: 'status', query: query });
     const r = data.registration;
+    lastStatusResult = r;
     const badgeClass = r.paid ? 'paid' : 'pending';
     const statusText = r.paid ? 'Verified & Paid (₹100)' : 'Pending Organizer Verification';
+
+    let auctionHtml = '';
+    if (r.auction) {
+      const a = r.auction;
+      const aBadge = a.status === 'SOLD' ? 'paid' : 'pending';
+      const aText = a.status === 'SOLD'
+        ? `SOLD to ${a.teamName} (${a.soldCoins} Coins)`
+        : 'UNSOLD';
+
+      auctionHtml = `
+        <div class="review-grid" style="margin-top:12px;">
+          <div class="review-cell"><b>Auction Result</b><span class="badge ${aBadge}">${escapeHtml(aText)}</span></div>
+          <div class="review-cell"><b>Result Card</b><span><button type="button" class="mini-btn" onclick="downloadStatusAuctionCard()">Download Card (PNG)</button></span></div>
+        </div>
+      `;
+    }
 
     resultBox.innerHTML = `
       <div class="review-grid">
@@ -639,9 +667,11 @@ async function checkPlayerStatus() {
         <div class="review-cell"><b>Player Name</b><span>${escapeHtml((r.firstName + ' ' + r.lastName).trim())}</span></div>
         <div class="review-cell"><b>Jersey & Role</b><span>#${escapeHtml(r.jersey)} · ${escapeHtml(r.role)}</span></div>
       </div>
+      ${auctionHtml}
     `;
     resultBox.classList.remove('hidden');
   } catch (e) {
+    lastStatusResult = null;
     resultBox.innerHTML = `<div class="info-box" style="border-color:rgba(239,68,68,0.45);color:#fca5a5;">${escapeHtml(e.message)}</div>`;
     resultBox.classList.remove('hidden');
   } finally {
@@ -649,6 +679,145 @@ async function checkPlayerStatus() {
       btn.disabled = false;
       btn.textContent = 'Check';
     }
+  }
+}
+
+function downloadStatusAuctionCard() {
+  const r = lastStatusResult;
+  if (!r || !r.auction) return;
+
+  const fullName = ((r.firstName || '') + ' ' + (r.lastName || '')).trim() || 'Player';
+  const a = r.auction;
+  const st = a.status === 'SOLD' ? 'SOLD' : 'UNSOLD';
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 880;
+  canvas.height = 480;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#0b0e14';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.strokeStyle = '#e8b83a';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+
+  ctx.fillStyle = '#151a24';
+  ctx.fillRect(17, 17, canvas.width - 34, 84);
+
+  ctx.fillStyle = '#e8b83a';
+  ctx.font = 'bold 28px Oswald, sans-serif';
+  ctx.fillText('MOKAMO PREMIER LEAGUE · SEASON 2 (2027)', 42, 62);
+
+  ctx.fillStyle = '#9aa3b2';
+  ctx.font = 'bold 16px Inter, sans-serif';
+  ctx.fillText('OFFICIAL LIVE AUCTION RESULT', 42, 88);
+
+  ctx.save();
+  ctx.translate(725, 138);
+  ctx.rotate(-0.12);
+  ctx.strokeStyle = st === 'SOLD' ? '#10b981' : '#ef4444';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(-95, -28, 190, 56);
+  ctx.fillStyle = st === 'SOLD' ? '#10b981' : '#fca5a5';
+  ctx.font = 'bold 34px Oswald, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(st + (st === 'SOLD' ? '!' : ''), 0, 12);
+  ctx.restore();
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f8f5ec';
+  ctx.font = 'bold 42px Oswald, sans-serif';
+  ctx.fillText(fullName.toUpperCase(), 265, 192);
+
+  ctx.fillStyle = '#e8b83a';
+  ctx.font = 'bold 22px Oswald, sans-serif';
+  ctx.fillText(
+    `${(r.role || 'PLAYER').toUpperCase()}  |  JERSEY #${r.jersey || '-'}  |  ${(r.city || '-').toUpperCase()}`,
+    265,
+    232
+  );
+
+  ctx.fillStyle = '#141821';
+  ctx.fillRect(265, 265, 565, 115);
+  ctx.strokeStyle = st === 'SOLD' ? '#10b981' : '#ef4444';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(265, 265, 565, 115);
+
+  if (st === 'SOLD') {
+    ctx.fillStyle = '#9aa3b2';
+    ctx.font = 'bold 15px Inter, sans-serif';
+    ctx.fillText('SOLD TO TEAM', 290, 298);
+    ctx.fillText('FINAL BID', 610, 298);
+
+    ctx.fillStyle = '#10b981';
+    ctx.font = 'bold 34px Oswald, sans-serif';
+    ctx.fillText((a.teamName || '-').toUpperCase(), 290, 345);
+
+    ctx.fillStyle = '#e8b83a';
+    ctx.fillText((a.soldCoins || 0) + ' COINS', 610, 345);
+  } else {
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = 'bold 30px Oswald, sans-serif';
+    ctx.fillText('PLAYER WENT UNSOLD IN THIS ROUND', 290, 332);
+  }
+
+  ctx.fillStyle = '#b68a1c';
+  ctx.font = 'bold 15px Inter, sans-serif';
+  ctx.fillText('Mokamo Premier League · Official Auction Card · credit@umar-risalat', 42, 434);
+
+  const drawFallbackAvatar = () => {
+    ctx.fillStyle = '#141821';
+    ctx.fillRect(42, 134, 195, 246);
+    ctx.strokeStyle = '#e8b83a';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(42, 134, 195, 246);
+    ctx.fillStyle = '#e8b83a';
+    ctx.font = 'bold 58px Oswald, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(fullName.slice(0, 2).toUpperCase(), 140, 275);
+    ctx.textAlign = 'left';
+  };
+
+  const triggerDownload = () => {
+    try {
+      const link = document.createElement('a');
+      link.download = `MPL-${st}-${fullName.replace(/\s+/g, '-')}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      drawFallbackAvatar();
+      const link = document.createElement('a');
+      link.download = `MPL-${st}-${fullName.replace(/\s+/g, '-')}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+  };
+
+  const imgSrc = driveImgUrl(r.playerPhotoUrl);
+  if (imgSrc) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(42, 134, 195, 246, 14);
+      ctx.clip();
+      ctx.drawImage(img, 42, 134, 195, 246);
+      ctx.restore();
+      ctx.strokeStyle = '#e8b83a';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(42, 134, 195, 246);
+      triggerDownload();
+    };
+    img.onerror = () => {
+      drawFallbackAvatar();
+      triggerDownload();
+    };
+    img.src = imgSrc;
+  } else {
+    drawFallbackAvatar();
+    triggerDownload();
   }
 }
 

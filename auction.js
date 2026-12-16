@@ -6,6 +6,14 @@
 const API_URL =
   'https://script.google.com/macros/s/AKfycbxhXLRdU-0Ft9-KJBUkxBREQxNLPHxK8tKj6Y-wmL6mdMFRDkaGrGTmn-GzY2PeH003/exec';
 
+const EMAILJS_PUBLIC_KEY  = 'HAAG1uFdaMt33DEPj';
+const EMAILJS_SERVICE_ID  = 'service_tz3yoya';
+const EMAILJS_TEMPLATE_ID = 'template_kwpqnfu';
+
+if (window.emailjs && EMAILJS_PUBLIC_KEY) {
+  emailjs.init(EMAILJS_PUBLIC_KEY);
+}
+
 /* =====================================================================
    OPTIONAL: DEFAULT TEAMS & COINS PURSE
    Jab sari teams ke final coins purse aa jayein, aap yahan bhi fill kar
@@ -201,6 +209,16 @@ function renderStageView() {
         leadingLogo.classList.add('hidden');
         leadingLogo.removeAttribute('src');
       }
+    }
+
+    const stageCardAction = document.getElementById('stageCardAction');
+    if (stageCardAction) {
+      stageCardAction.classList.toggle('hidden', st !== 'SOLD' && st !== 'UNSOLD');
+    }
+
+    const resultActions = document.getElementById('auctionResultActions');
+    if (resultActions) {
+      resultActions.classList.toggle('hidden', st !== 'SOLD' && st !== 'UNSOLD');
     }
 
     const photoFrame = document.getElementById('stagePhotoFrame');
@@ -682,12 +700,203 @@ async function finalizeCurrentPlayer(status) {
     });
     auctionState = data.state;
     if (status === 'SOLD') playSoldSound();
+    notifyPlayerAuctionByEmail(p, record);
     renderStageView();
     renderPlayerDropdown();
     renderBidTeamButtons();
   } catch (e) {
     alert(e.message);
   }
+}
+
+function notifyPlayerAuctionByEmail(player, record) {
+  if (!window.emailjs || !player || !player.email) return;
+  const msg = record.status === 'SOLD'
+    ? `Congratulations ${record.playerName}! You are SOLD to ${record.teamName} for ${record.soldCoins} Coins in MPL Season 2.`
+    : `Hi ${record.playerName}, your MPL Season 2 Auction status is UNSOLD.`;
+
+  emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+    to_email: player.email,
+    registration_id: record.playerId,
+    player_name: record.playerName,
+    jersey: record.jersey,
+    role: record.role,
+    city: record.city,
+    amount: record.soldCoins + ' Coins (' + record.status + ')',
+    payment_ref: record.teamName || record.status,
+    registered_at: new Date().toISOString(),
+    message: msg
+  }).catch(err => console.warn('Player auction email failed:', err));
+}
+
+function downloadAuctionResultCard() {
+  const p = auctionState.currentPlayer;
+  if (!p) return;
+
+  const fullName = ((p.firstName || '') + ' ' + (p.lastName || '')).trim() || 'Player';
+  const st = auctionState.status === 'SOLD' ? 'SOLD' : 'UNSOLD';
+  const teamName = auctionState.highestBidderName || '-';
+  const coins = Number(auctionState.currentBid) || 0;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 880;
+  canvas.height = 480;
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  ctx.fillStyle = '#0b0e14';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Outer Gold Border
+  ctx.strokeStyle = '#e8b83a';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+
+  // Header bar
+  ctx.fillStyle = '#151a24';
+  ctx.fillRect(17, 17, canvas.width - 34, 84);
+
+  ctx.fillStyle = '#e8b83a';
+  ctx.font = 'bold 28px Oswald, sans-serif';
+  ctx.fillText('MOKAMO PREMIER LEAGUE · SEASON 2 (2027)', 42, 62);
+
+  ctx.fillStyle = '#9aa3b2';
+  ctx.font = 'bold 16px Inter, sans-serif';
+  ctx.fillText('OFFICIAL LIVE AUCTION RESULT', 42, 88);
+
+  // SOLD / UNSOLD Stamp
+  ctx.save();
+  ctx.translate(725, 138);
+  ctx.rotate(-0.12);
+  ctx.strokeStyle = st === 'SOLD' ? '#10b981' : '#ef4444';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(-95, -28, 190, 56);
+  ctx.fillStyle = st === 'SOLD' ? '#10b981' : '#fca5a5';
+  ctx.font = 'bold 34px Oswald, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(st + (st === 'SOLD' ? '!' : ''), 0, 12);
+  ctx.restore();
+
+  // Player Name & Specs
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f8f5ec';
+  ctx.font = 'bold 42px Oswald, sans-serif';
+  ctx.fillText(fullName.toUpperCase(), 265, 192);
+
+  ctx.fillStyle = '#e8b83a';
+  ctx.font = 'bold 22px Oswald, sans-serif';
+  ctx.fillText(
+    `${(p.role || 'PLAYER').toUpperCase()}  |  JERSEY #${p.jersey || '-'}  |  ${(p.city || '-').toUpperCase()}`,
+    265,
+    232
+  );
+
+  // Result Box
+  ctx.fillStyle = '#141821';
+  ctx.fillRect(265, 265, 565, 115);
+  ctx.strokeStyle = st === 'SOLD' ? '#10b981' : '#ef4444';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(265, 265, 565, 115);
+
+  if (st === 'SOLD') {
+    ctx.fillStyle = '#9aa3b2';
+    ctx.font = 'bold 15px Inter, sans-serif';
+    ctx.fillText('SOLD TO TEAM', 290, 298);
+    ctx.fillText('FINAL BID', 610, 298);
+
+    ctx.fillStyle = '#10b981';
+    ctx.font = 'bold 34px Oswald, sans-serif';
+    ctx.fillText(teamName.toUpperCase(), 290, 345);
+
+    ctx.fillStyle = '#e8b83a';
+    ctx.fillText(coins + ' COINS', 610, 345);
+  } else {
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = 'bold 30px Oswald, sans-serif';
+    ctx.fillText('PLAYER WENT UNSOLD IN THIS ROUND', 290, 332);
+  }
+
+  // Footer
+  ctx.fillStyle = '#b68a1c';
+  ctx.font = 'bold 15px Inter, sans-serif';
+  ctx.fillText('Mokamo Premier League · Official Auction Card · credit@umar-risalat', 42, 434);
+
+  const drawFallbackAvatar = () => {
+    ctx.fillStyle = '#141821';
+    ctx.fillRect(42, 134, 195, 246);
+    ctx.strokeStyle = '#e8b83a';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(42, 134, 195, 246);
+    ctx.fillStyle = '#e8b83a';
+    ctx.font = 'bold 58px Oswald, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(fullName.slice(0, 2).toUpperCase(), 140, 275);
+    ctx.textAlign = 'left';
+  };
+
+  const triggerDownload = () => {
+    try {
+      const link = document.createElement('a');
+      link.download = `MPL-${st}-${fullName.replace(/\s+/g, '-')}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      // If external Drive image tainted canvas, redraw with initials and export
+      drawFallbackAvatar();
+      const link = document.createElement('a');
+      link.download = `MPL-${st}-${fullName.replace(/\s+/g, '-')}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+  };
+
+  const imgSrc = driveImgUrl(p.playerPhotoUrl);
+  if (imgSrc) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(42, 134, 195, 246, 14);
+      ctx.clip();
+      ctx.drawImage(img, 42, 134, 195, 246);
+      ctx.restore();
+      ctx.strokeStyle = '#e8b83a';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(42, 134, 195, 246);
+      triggerDownload();
+    };
+    img.onerror = () => {
+      drawFallbackAvatar();
+      triggerDownload();
+    };
+    img.src = imgSrc;
+  } else {
+    drawFallbackAvatar();
+    triggerDownload();
+  }
+}
+
+function shareResultOnWhatsApp() {
+  const p = auctionState.currentPlayer;
+  if (!p) return;
+
+  const fullName = ((p.firstName || '') + ' ' + (p.lastName || '')).trim() || 'Player';
+  const st = auctionState.status === 'SOLD' ? 'SOLD' : 'UNSOLD';
+  const teamName = auctionState.highestBidderName || '-';
+  const coins = Number(auctionState.currentBid) || 0;
+
+  const text = st === 'SOLD'
+    ? `🏏 *MOKAMO PREMIER LEAGUE - SEASON 2*\n\nCongratulations *${fullName}* (#${p.jersey || '-'}, ${p.role || '-'})!\n\n✅ Status: *SOLD!*\n🏆 Team: *${teamName}*\n🪙 Final Bid: *${coins} Coins*\n\nApna Official Auction Card website ke Check Status tab se download karein!`
+    : `🏏 *MOKAMO PREMIER LEAGUE - SEASON 2*\n\nHi *${fullName}* (#${p.jersey || '-'}),\n\nAuction Status: *UNSOLD* in this round.`;
+
+  const phone = String(p.phone || '').replace(/\D/g, '');
+  const waTarget = phone.length === 10 ? `91${phone}` : '';
+  const url = waTarget
+    ? `https://wa.me/${waTarget}?text=${encodeURIComponent(text)}`
+    : `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+  window.open(url, '_blank', 'noopener');
 }
 
 async function resetStage() {
