@@ -510,7 +510,7 @@ async function submitRegistration() {
     document.getElementById('passJersey').textContent = '#' + entry.jersey;
     document.getElementById('passTshirt').textContent = entry.tshirt;
     document.getElementById('passRole').textContent = entry.role;
-    document.getElementById('passCity').textContent = entry.city || 'Giridih';
+    document.getElementById('passCity').textContent = entry.city || '-';
 
     const playerPhotoFile = document.getElementById('playerPhoto')?.files[0];
     const avatarEl = document.getElementById('passAvatar');
@@ -574,7 +574,7 @@ function downloadPlayerPass() {
   ctx.fillStyle = '#9aa3b2';
   ctx.font = '22px Inter, sans-serif';
   ctx.fillText('T-Shirt Size: ' + submittedPassData.tshirt, 260, 276);
-  ctx.fillText('City: ' + (submittedPassData.city || 'Giridih'), 260, 314);
+  ctx.fillText('Mohalla: ' + (submittedPassData.city || '-'), 260, 314);
   ctx.fillText('Entry Fee: ₹100 (Submitted)', 260, 352);
 
   ctx.fillStyle = '#b68a1c';
@@ -779,7 +779,7 @@ function renderTable() {
       : '<span class="badge pending">Pending</span>';
 
     const actionHtml = r.paid
-      ? '<button class="mini-btn" disabled>Verified</button>'
+      ? `<button class="mini-btn" style="background:var(--danger-soft);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);" onclick="unmarkPaid('${escapeHtml(r.id)}')">Undo</button>`
       : `<button class="mini-btn" onclick="markPaid('${escapeHtml(r.id)}')">Approve</button>`;
 
     const screenshotHtml = r.screenshotUrl
@@ -831,10 +831,29 @@ async function markPaid(id) {
   }
 }
 
+async function unmarkPaid(id) {
+  const entry = allRegs.find(r => r.id === id);
+  if (!entry) return;
+
+  if (!confirm(
+    `Undo approval for ${(entry.firstName || '')} ${(entry.lastName || '')} and mark payment as PENDING again?`
+  )) {
+    return;
+  }
+
+  try {
+    await apiRequest({ action: 'unverify', id: id, pin: currentAdminPin });
+    alert('Approval undone. Status is now Pending.');
+    await loadRegistrations();
+  } catch (e) {
+    alert(e.message || 'Could not undo approval.');
+  }
+}
+
 function exportCSV() {
   const headers = [
     'ID', 'First', 'Last', 'Age', 'Jersey', 'Phone', 'Email', 'Role',
-    'T-Shirt', 'State', 'City', 'PlayerPhotoUrl', 'PaymentRef',
+    'T-Shirt', 'State', 'Mohalla', 'PlayerPhotoUrl', 'PaymentRef',
     'ScreenshotUrl', 'Amount', 'Paid', 'PaymentStatus', 'RegisteredAt', 'VerifiedAt'
   ];
 
