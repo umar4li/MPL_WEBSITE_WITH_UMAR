@@ -918,6 +918,24 @@ async function resetStage() {
   }
 }
 
+async function clearAllAuctionData() {
+  if (!confirm('Kya aap sach me saara test auction data (Sold/Unsold results, Team Squads, aur AuctionResults sheet) delete karke fresh start karna chahte hain?')) {
+    return;
+  }
+  try {
+    const data = await apiRequest({ action: 'auction_clear_all', pin: adminPin });
+    auctionState = data.state;
+    renderStageView();
+    renderSquadsView();
+    renderPoolView();
+    renderPlayerDropdown();
+    renderBidTeamButtons();
+    alert('Saara auction data erase ho gaya! Ab fresh start kar sakte hain.');
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
 /* =====================================================================
    EXPORT AUCTION RESULTS CSV
 ===================================================================== */
