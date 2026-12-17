@@ -1,0 +1,19 @@
+{
+  "name": "Mokamo Premier League Season 2",
+  "short_name": "MPL Season 2",
+  "description": "Mokamo Premier League Season 2 (2027) Player Registration, Status Check & Live Auction",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07090d",
+  "theme_color": "#e8b83a",
+  "icons": [
+    {
+      "src": "/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

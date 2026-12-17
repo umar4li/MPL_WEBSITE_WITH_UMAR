@@ -1160,6 +1160,9 @@ function escapeHtml(str) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
   if (isRegistrationClosed()) {
     document.querySelector('.stepper')?.classList.add('hidden');
     document.getElementById('cricketForm')?.classList.add('hidden');
