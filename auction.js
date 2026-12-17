@@ -729,7 +729,7 @@ function notifyPlayerAuctionByEmail(player, record) {
   }).catch(err => console.warn('Player auction email failed:', err));
 }
 
-function downloadAuctionResultCard() {
+async function downloadAuctionResultCard() {
   const p = auctionState.currentPlayer;
   if (!p) return;
 
@@ -850,10 +850,18 @@ function downloadAuctionResultCard() {
     }
   };
 
-  const imgSrc = driveImgUrl(p.playerPhotoUrl);
+  let imgSrc = '';
+  if (p.playerPhotoUrl) {
+    try {
+      const imgRes = await apiRequest({ action: 'image_base64', url: p.playerPhotoUrl });
+      imgSrc = imgRes.dataUrl || '';
+    } catch (e) {
+      imgSrc = '';
+    }
+  }
+
   if (imgSrc) {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
     img.onload = () => {
       ctx.save();
       ctx.beginPath();

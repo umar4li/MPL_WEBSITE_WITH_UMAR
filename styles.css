@@ -458,6 +458,14 @@ select:focus {
   object-fit: cover;
 }
 
+.passport-preview img {
+  width: 135px;
+  height: 170px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 2px solid var(--gold);
+}
+
 /* Role Cards */
 .role-grid {
   display: grid;

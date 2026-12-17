@@ -77,7 +77,8 @@ const previewUrls = {
   payment: null,
   reviewPlayer: null,
   reviewPayment: null,
-  passAvatar: null
+  passAvatar: null,
+  editPlayer: null
 };
 
 function setObjectUrl(key, file) {
@@ -278,13 +279,30 @@ function buildUpiUri() {
 function generateUpiQr() {
   const img = document.getElementById('upiQrImg');
   const idText = document.getElementById('upiIdText');
-  const deepLink = document.getElementById('upiDeepLink');
   if (!img || !idText) return;
 
   const upiUri = buildUpiUri();
-  img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(upiUri);
+  img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + encodeURIComponent(upiUri);
   idText.textContent = UPI_ID;
-  if (deepLink) deepLink.href = upiUri;
+}
+
+async function downloadUpiQr() {
+  const upiUri = buildUpiUri();
+  const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' + encodeURIComponent(upiUri);
+  try {
+    const res = await fetch(qrUrl);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'MPL-Season2-UPI-QR.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    window.open(qrUrl, '_blank', 'noopener');
+  }
 }
 
 function copyUpiId() {
@@ -340,6 +358,10 @@ function previewPaymentScreenshot(event) {
 
 function previewPlayerPhoto(event) {
   previewImageFile(event, 'playerPhotoPreview', 'player', 'Player photo preview');
+}
+
+function previewEditPhoto(event) {
+  previewImageFile(event, 'editPhotoPreview', 'editPlayer', 'Updated player photo preview');
 }
 
 /* =====================================================================
@@ -668,12 +690,17 @@ async function checkPlayerStatus() {
         <div class="review-cell"><b>Jersey & Role</b><span>#${escapeHtml(r.jersey)} · ${escapeHtml(r.role)}</span></div>
       </div>
       ${auctionHtml}
+      <div style="margin-top:14px;">
+        <button type="button" class="btn-secondary" onclick="openEditRegistration()">Edit My Details / Photo</button>
+      </div>
     `;
     resultBox.classList.remove('hidden');
+    document.getElementById('editRegPanel')?.classList.add('hidden');
   } catch (e) {
     lastStatusResult = null;
     resultBox.innerHTML = `<div class="info-box" style="border-color:rgba(239,68,68,0.45);color:#fca5a5;">${escapeHtml(e.message)}</div>`;
     resultBox.classList.remove('hidden');
+    document.getElementById('editRegPanel')?.classList.add('hidden');
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -682,7 +709,78 @@ async function checkPlayerStatus() {
   }
 }
 
-function downloadStatusAuctionCard() {
+function openEditRegistration() {
+  const r = lastStatusResult;
+  if (!r) return;
+
+  document.getElementById('editFirstName').value = r.firstName || '';
+  document.getElementById('editLastName').value = r.lastName || '';
+  document.getElementById('editAge').value = r.age || '';
+  document.getElementById('editJersey').value = r.jersey || '';
+  document.getElementById('editRole').value = r.role || 'Batsman';
+  document.getElementById('editTshirt').value = r.tshirt || 'M';
+  document.getElementById('editCity').value = r.city || '';
+  document.getElementById('editState').value = r.state || 'Jharkhand';
+  document.getElementById('editEmail').value = r.email || '';
+
+  const photoInput = document.getElementById('editPlayerPhoto');
+  if (photoInput) photoInput.value = '';
+  const photoPreview = document.getElementById('editPhotoPreview');
+  if (photoPreview) {
+    photoPreview.innerHTML = '';
+    photoPreview.classList.add('hidden');
+  }
+
+  document.getElementById('editRegPanel')?.classList.remove('hidden');
+}
+
+function cancelEditRegistration() {
+  document.getElementById('editRegPanel')?.classList.add('hidden');
+}
+
+async function saveEditedRegistration() {
+  const r = lastStatusResult;
+  if (!r) return;
+
+  const btn = document.getElementById('saveEditBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+  }
+
+  try {
+    const photoFile = document.getElementById('editPlayerPhoto')?.files[0];
+    const payload = {
+      id: r.id,
+      phone: r.phone,
+      firstName: document.getElementById('editFirstName').value.trim(),
+      lastName: document.getElementById('editLastName').value.trim(),
+      age: document.getElementById('editAge').value,
+      jersey: document.getElementById('editJersey').value,
+      role: document.getElementById('editRole').value,
+      tshirt: document.getElementById('editTshirt').value,
+      city: document.getElementById('editCity').value.trim(),
+      state: document.getElementById('editState').value.trim(),
+      email: document.getElementById('editEmail').value.trim(),
+      playerPhoto: photoFile ? await fileToDataURL(photoFile) : '',
+      playerPhotoName: photoFile ? photoFile.name : ''
+    };
+
+    await apiRequest({ action: 'update_registration', registration: payload });
+    alert('Registration details updated successfully!');
+    document.getElementById('editRegPanel')?.classList.add('hidden');
+    await checkPlayerStatus();
+  } catch (e) {
+    alert(e.message || 'Could not update registration.');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Save Changes';
+    }
+  }
+}
+
+async function downloadStatusAuctionCard() {
   const r = lastStatusResult;
   if (!r || !r.auction) return;
 
@@ -794,10 +892,18 @@ function downloadStatusAuctionCard() {
     }
   };
 
-  const imgSrc = driveImgUrl(r.playerPhotoUrl);
+  let imgSrc = '';
+  if (r.playerPhotoUrl) {
+    try {
+      const imgRes = await apiRequest({ action: 'image_base64', url: r.playerPhotoUrl });
+      imgSrc = imgRes.dataUrl || '';
+    } catch (e) {
+      imgSrc = '';
+    }
+  }
+
   if (imgSrc) {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
     img.onload = () => {
       ctx.save();
       ctx.beginPath();
