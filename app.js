@@ -197,8 +197,8 @@ function goToStep(step) {
     const paymentRef = document.getElementById('paymentRef').value.trim();
     const screenshot = document.getElementById('paymentScreenshot')?.files[0];
 
-    if (!paymentRef && !screenshot) {
-      alert('Please enter the Transaction ID / UTR OR upload the payment screenshot.');
+    if (!screenshot) {
+      alert('Please upload the payment screenshot (* compulsory).');
       goToStep(2);
       return;
     }
@@ -221,16 +221,16 @@ function refreshReview() {
   const role = document.querySelector('input[name="role"]:checked');
 
   document.getElementById('reviewName').textContent =
-    (document.getElementById('firstName').value.trim() + ' ' +
-     document.getElementById('lastName').value.trim()).trim() || '-';
+    (document.getElementById('firstName').value.trim().toUpperCase() + ' ' +
+     document.getElementById('lastName').value.trim().toUpperCase()).trim() || '-';
   document.getElementById('reviewAge').textContent = document.getElementById('age').value || '-';
   document.getElementById('reviewJersey').textContent = '#' + (document.getElementById('jersey').value || '-');
   document.getElementById('reviewPhone').textContent = document.getElementById('phone').value.trim() || '-';
   document.getElementById('reviewEmail').textContent = document.getElementById('email').value.trim() || '-';
   document.getElementById('reviewRole').textContent = role ? role.value : '-';
   document.getElementById('reviewTshirt').textContent = getSelectedTshirt();
-  document.getElementById('reviewCity').textContent = document.getElementById('city').value.trim() || '-';
-  document.getElementById('reviewPaymentRef').textContent = document.getElementById('paymentRef').value.trim() || '-';
+  document.getElementById('reviewCity').textContent = document.getElementById('city').value.trim().toUpperCase() || '-';
+  document.getElementById('reviewPaymentRef').textContent = document.getElementById('paymentRef').value.trim().toUpperCase() || '-';
   document.getElementById('reviewPaymentTo').textContent = '₹' + FEE.toFixed(2) + ' → ' + UPI_ID;
 
   const box = document.getElementById('reviewScreenshotBox');
@@ -460,19 +460,19 @@ async function getFormData() {
 
   return {
     id: 'REG-' + Date.now(),
-    firstName: document.getElementById('firstName').value.trim(),
-    lastName: document.getElementById('lastName').value.trim(),
+    firstName: document.getElementById('firstName').value.trim().toUpperCase(),
+    lastName: document.getElementById('lastName').value.trim().toUpperCase(),
     age: document.getElementById('age').value,
     jersey: document.getElementById('jersey').value,
     phone: document.getElementById('phone').value.trim(),
     email: document.getElementById('email').value.trim(),
     role: role ? role.value : '',
     tshirt: getSelectedTshirt(),
-    state: document.getElementById('state').value.trim(),
-    city: document.getElementById('city').value.trim(),
+    state: document.getElementById('state').value.trim().toUpperCase(),
+    city: document.getElementById('city').value.trim().toUpperCase(),
     playerPhoto: await fileToDataURL(playerPhotoFile),
     playerPhotoName: playerPhotoFile ? playerPhotoFile.name : '',
-    paymentRef: document.getElementById('paymentRef').value.trim(),
+    paymentRef: document.getElementById('paymentRef').value.trim().toUpperCase(),
     paymentScreenshot: await fileToDataURL(screenshotFile),
     paymentScreenshotName: screenshotFile ? screenshotFile.name : '',
     amount: FEE,
@@ -488,8 +488,8 @@ async function submitRegistration() {
   const paymentRef = document.getElementById('paymentRef').value.trim();
   const screenshot = document.getElementById('paymentScreenshot')?.files[0];
 
-  if (!paymentRef && !screenshot) {
-    alert('Please enter the Transaction ID / UTR OR upload the payment screenshot.');
+  if (!screenshot) {
+    alert('Please upload the payment screenshot (* compulsory).');
     goToStep(2);
     return;
   }
@@ -690,7 +690,8 @@ async function checkPlayerStatus() {
         <div class="review-cell"><b>Jersey & Role</b><span>#${escapeHtml(r.jersey)} · ${escapeHtml(r.role)}</span></div>
       </div>
       ${auctionHtml}
-      <div style="margin-top:14px;">
+      <div style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button type="button" class="btn-primary" onclick="downloadStatusPlayerPass()">Download Player Pass (PNG)</button>
         <button type="button" class="btn-secondary" onclick="openEditRegistration()">Edit My Details / Photo</button>
       </div>
     `;
@@ -753,14 +754,14 @@ async function saveEditedRegistration() {
     const payload = {
       id: r.id,
       phone: r.phone,
-      firstName: document.getElementById('editFirstName').value.trim(),
-      lastName: document.getElementById('editLastName').value.trim(),
+      firstName: document.getElementById('editFirstName').value.trim().toUpperCase(),
+      lastName: document.getElementById('editLastName').value.trim().toUpperCase(),
       age: document.getElementById('editAge').value,
       jersey: document.getElementById('editJersey').value,
       role: document.getElementById('editRole').value,
       tshirt: document.getElementById('editTshirt').value,
-      city: document.getElementById('editCity').value.trim(),
-      state: document.getElementById('editState').value.trim(),
+      city: document.getElementById('editCity').value.trim().toUpperCase(),
+      state: document.getElementById('editState').value.trim().toUpperCase(),
       email: document.getElementById('editEmail').value.trim(),
       playerPhoto: photoFile ? await fileToDataURL(photoFile) : '',
       playerPhotoName: photoFile ? photoFile.name : ''
@@ -778,6 +779,32 @@ async function saveEditedRegistration() {
       btn.textContent = 'Save Changes';
     }
   }
+}
+
+async function downloadStatusPlayerPass() {
+  const r = lastStatusResult;
+  if (!r) return;
+
+  let photoDataUrl = '';
+  if (r.playerPhotoUrl) {
+    try {
+      const imgRes = await apiRequest({ action: 'image_base64', url: r.playerPhotoUrl });
+      photoDataUrl = imgRes.dataUrl || '';
+    } catch (e) {
+      photoDataUrl = '';
+    }
+  }
+
+  submittedPassData = {
+    id: r.id,
+    name: ((r.firstName || '') + ' ' + (r.lastName || '')).trim(),
+    jersey: r.jersey || '-',
+    role: r.role || 'Player',
+    tshirt: r.tshirt || 'M',
+    city: r.city || '-',
+    photoDataUrl: photoDataUrl
+  };
+  downloadPlayerPass();
 }
 
 async function downloadStatusAuctionCard() {

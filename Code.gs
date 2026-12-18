@@ -281,9 +281,9 @@ function handleSubmit(reg) {
   const paymentRef = String(reg.paymentRef || '').trim();
   const paymentScreenshot = String(reg.paymentScreenshot || '').trim();
 
-  if (!paymentRef && !paymentScreenshot) {
+  if (!paymentScreenshot) {
     throw new Error(
-      'Please provide a transaction ID / UTR OR upload the payment screenshot.'
+      'Please upload the payment screenshot.'
     );
   }
 

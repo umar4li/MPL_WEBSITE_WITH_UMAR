@@ -238,21 +238,21 @@
           <strong>Payment Steps:</strong>
           <ol>
             <li><strong>PhonePe / GPay / Paytm</strong> me direct link kabhi-kabhi dismiss ho jata hai — isliye <strong>Download QR</strong> karke app me <em>Scan from Gallery</em> karein ya <strong>Copy UPI</strong> karke <strong>₹100</strong> pay karein.</li>
-            <li>Enter the <strong>Transaction ID / UTR</strong> OR upload the <strong>Payment Screenshot</strong> below (at least one is required).</li>
+            <li><strong>Payment Screenshot</strong> upload karna <strong>compulsory (*)</strong> hai (Transaction ID / UTR optional hai).</li>
             <li>Click Continue to review and submit your registration.</li>
           </ol>
         </div>
 
         <div class="field">
-          <label for="paymentRef">Transaction ID / UTR</label>
+          <label for="paymentRef">Transaction ID / UTR (Optional)</label>
           <input type="text" id="paymentRef" placeholder="Enter 12-digit UTR or Transaction ID">
         </div>
 
         <div class="field">
-          <label>Payment Screenshot</label>
+          <label>Payment Screenshot <span class="req">*</span></label>
           <div class="upload-box">
-            <input type="file" id="paymentScreenshot" accept="image/*" onchange="previewPaymentScreenshot(event)">
-            <div class="upload-hint"><strong>Click to upload payment screenshot</strong></div>
+            <input type="file" id="paymentScreenshot" accept="image/*" onchange="previewPaymentScreenshot(event)" required>
+            <div class="upload-hint"><strong>Click to upload payment screenshot *</strong></div>
             <div id="paymentScreenshotPreview" class="preview-wrap hidden"></div>
           </div>
         </div>
@@ -481,6 +481,28 @@
             </thead>
             <tbody id="regBody"></tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- OUR SPONSORS SECTION -->
+    <section class="sponsors-section">
+      <h2 class="section-head" style="text-align:center;">Our Sponsors &amp; Partners</h2>
+      <div class="sponsors-grid">
+        <div class="sponsor-card">
+          <div class="sponsor-tag">Title Sponsor</div>
+          <div class="sponsor-name">YOUR BUSINESS NAME</div>
+          <div class="sponsor-sub">Promote your shop/brand here · Contact Organizer</div>
+        </div>
+        <div class="sponsor-card">
+          <div class="sponsor-tag">Co-Sponsor</div>
+          <div class="sponsor-name">SPONSOR SLOT 2</div>
+          <div class="sponsor-sub">Advertise on Registration, Auction &amp; Live Score</div>
+        </div>
+        <div class="sponsor-card">
+          <div class="sponsor-tag">Jersey / Kit Partner</div>
+          <div class="sponsor-name">SPONSOR SLOT 3</div>
+          <div class="sponsor-sub">Reach 1000+ local players &amp; viewers</div>
         </div>
       </div>
     </section>
