@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mokamo Premier League Season 2 | Live Score & Schedule</title>
+  <meta name="theme-color" content="#e8b83a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/jpeg" href="logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="live.css">
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand" onclick="showLiveMainTab('match')">
+        <div class="brand-crest">
+          <img src="logo.jpg" alt="Mokamo Premier League Logo">
+        </div>
+        <div>
+          <div class="brand-title">MPL LIVE CENTER</div>
+          <div class="brand-sub">Season 2 · Cricbuzz Edition</div>
+        </div>
+      </div>
+
+      <nav class="nav-links" style="flex-wrap:wrap;">
+        <a href="index.html" class="nav-btn" style="text-decoration:none;">← Register</a>
+        <a href="auction.html" class="nav-btn" style="text-decoration:none;">Auction</a>
+        <button id="tabMatch" class="nav-btn active" onclick="showLiveMainTab('match')">Live Match</button>
+        <button id="tabSchedule" class="nav-btn" onclick="showLiveMainTab('schedule')">Schedule</button>
+        <button id="tabPoints" class="nav-btn" onclick="showLiveMainTab('points')">Points Table</button>
+        <button id="tabHistory" class="nav-btn" onclick="showLiveMainTab('history')">Past Matches</button>
+        <button id="tabScorer" class="nav-btn" onclick="showLiveMainTab('scorer')">Scorer</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="live-container">
+
+    <!-- ================= 1. LIVE MATCH CENTER ================= -->
+    <section id="matchView">
+      <div id="noLiveMatch" class="panel" style="text-align:center;padding:42px 20px;">
+        <h2 style="font-family:'Oswald',sans-serif;font-size:28px;color:var(--gold);margin:0 0 8px;">No Live Match Right Now</h2>
+        <p style="color:var(--muted);margin:0 0 16px;">Check the <strong>Schedule</strong> tab for upcoming fixtures or <strong>Past Matches</strong> for saved scorecards.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" style="max-width:190px;" onclick="showLiveMainTab('schedule')">View Schedule</button>
+          <button type="button" class="btn-primary" style="max-width:190px;" onclick="showLiveMainTab('history')">Past Matches</button>
+        </div>
+      </div>
+
+      <div id="liveMatchContent" class="hidden">
+        <!-- Match Header -->
+        <div class="cb-match-header">
+          <div class="cb-match-meta">
+            <span id="cbMatchTitle" style="font-weight:700;color:var(--ink);">MATCH #1</span>
+            <span id="cbMatchBadge" class="badge paid">LIVE</span>
+          </div>
+
+          <div class="cb-toss-bar" id="cbTossBar">Toss pending...</div>
+
+          <div class="cb-teams-score" id="cbTeamsScore"></div>
+
+          <div class="cb-status-line" id="cbStatusLine">Match in progress...</div>
+        </div>
+
+        <!-- Cricbuzz Sub-Tabs -->
+        <div class="cb-subtabs">
+          <button class="cb-subtab active" id="subLive" onclick="showMatchSubTab('live')">Live</button>
+          <button class="cb-subtab" id="subScorecard" onclick="showMatchSubTab('scorecard')">Scorecard</button>
+          <button class="cb-subtab" id="subLineup" onclick="showMatchSubTab('lineup')">Playing XI</button>
+          <button class="cb-subtab" id="subComm" onclick="showMatchSubTab('comm')">Commentary</button>
+        </div>
+
+        <!-- Sub-Tab: Live -->
+        <div id="subViewLive" class="panel">
+          <div class="over-strip" id="cbThisOver">
+            <strong style="font-size:12px;color:var(--muted);margin-right:4px;">THIS OVER:</strong>
+          </div>
+
+          <div class="table-wrap" style="margin-bottom:16px;">
+            <table>
+              <thead>
+                <tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>
+              </thead>
+              <tbody id="cbLiveBatters"></tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap" style="margin-bottom:16px;">
+            <table>
+              <thead>
+                <tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>ECO</th></tr>
+              </thead>
+              <tbody id="cbLiveBowler"></tbody>
+            </table>
+          </div>
+
+          <h3 class="section-head">Recent Balls</h3>
+          <div id="cbRecentComm"></div>
+        </div>
+
+        <!-- Sub-Tab: Scorecard -->
+        <div id="subViewScorecard" class="hidden"></div>
+
+        <!-- Sub-Tab: Playing XI -->
+        <div id="subViewLineup" class="hidden"></div>
+
+        <!-- Sub-Tab: Commentary -->
+        <div id="subViewComm" class="panel hidden">
+          <h3 class="section-head">Ball-by-Ball Commentary</h3>
+          <div id="cbFullComm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 2. SCHEDULE VIEW ================= -->
+    <section id="scheduleView" class="hidden">
+      <div class="panel">
+        <h2 class="section-head">Match Schedule &amp; Fixtures</h2>
+        <div id="scheduleGrid" class="fixture-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================= 3. POINTS TABLE VIEW ================= -->
+    <section id="pointsView" class="hidden">
+      <div class="panel">
+        <h2 class="section-head">MPL Season 2 · Points Table</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Team</th><th>M</th><th>W</th><th>L</th><th>T/NR</th><th>Pts</th><th>NRR</th></tr>
+            </thead>
+            <tbody id="pointsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 4. PAST MATCHES ARCHIVE ================= -->
+    <section id="historyView" class="hidden">
+      <div class="panel">
+        <h2 class="section-head">Completed Matches Archive (Saved in Google Sheets)</h2>
+        <div id="historyGrid" class="fixture-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================= 5. SCORER PANEL (ADMIN PIN) ================= -->
+    <section id="scorerView" class="hidden">
+      <div id="scorerLoginCard" class="panel" style="max-width:420px;margin:20px auto;">
+        <h2 class="section-head">Scorer Panel Login</h2>
+        <form onsubmit="event.preventDefault(); unlockScorer();">
+          <div class="field">
+            <label for="scorerPin">Admin PIN</label>
+            <input type="password" id="scorerPin" placeholder="Enter Admin PIN" autocomplete="off" required>
+          </div>
+          <button type="submit" id="scorerLoginBtn" class="btn-primary">Unlock Scorer</button>
+        </form>
+      </div>
+
+      <div id="scorerPanel" class="hidden">
+        <div class="scorer-grid">
+          <!-- Left: Live Scoring Keypad -->
+          <div class="panel">
+            <h2 class="section-head">Live Match Scorer</h2>
+
+            <div id="scorerNoMatch" style="color:var(--muted);font-size:13px;margin-bottom:14px;">
+              Niche ya right panel se match schedule karein, phir <strong>Toss &amp; Playing XI</strong> set karke match start karein.
+            </div>
+
+            <div id="scorerActiveBox" class="hidden">
+              <div class="grid-2" style="margin-bottom:10px;">
+                <div class="field">
+                  <label for="scStriker">Striker (*)</label>
+                  <select id="scStriker" onchange="updateActivePlayers()"></select>
+                </div>
+                <div class="field">
+                  <label for="scNonStriker">Non-Striker</label>
+                  <select id="scNonStriker" onchange="updateActivePlayers()"></select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="scBowler">Current Bowler</label>
+                <select id="scBowler" onchange="updateActivePlayers()"></select>
+              </div>
+
+              <div class="keypad">
+                <button type="button" class="key-btn" onclick="scoreBall(0, 'normal')">0</button>
+                <button type="button" class="key-btn" onclick="scoreBall(1, 'normal')">1</button>
+                <button type="button" class="key-btn" onclick="scoreBall(2, 'normal')">2</button>
+                <button type="button" class="key-btn" onclick="scoreBall(3, 'normal')">3</button>
+                <button type="button" class="key-btn boundary" onclick="scoreBall(4, 'normal')">4</button>
+                <button type="button" class="key-btn boundary" onclick="scoreBall(6, 'normal')">6</button>
+                <button type="button" class="key-btn" onclick="scoreBall(1, 'WD')">WD</button>
+                <button type="button" class="key-btn" onclick="scoreBall(1, 'NB')">NB</button>
+                <button type="button" class="key-btn" onclick="scoreBall(1, 'LB')">1 LB</button>
+                <button type="button" class="key-btn" onclick="swapStrike()">Swap *</button>
+                <button type="button" class="key-btn wicket" onclick="openWicketPrompt()">OUT!</button>
+                <button type="button" class="key-btn" onclick="undoLastBall()">Undo</button>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+                <button type="button" class="btn-secondary" onclick="switchToSecondInnings()">Start 2nd Innings</button>
+                <button type="button" class="btn-primary" style="background:var(--emerald);color:#000;" onclick="finishAndSaveMatch()">Finish &amp; Save Match</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Schedule + Toss + Playing XI Setup -->
+          <div class="panel">
+            <h2 class="section-head">1. Add Match to Schedule</h2>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div class="field">
+                <label for="schedTitle">Match Title</label>
+                <input type="text" id="schedTitle" placeholder="Match #1">
+              </div>
+              <div class="field">
+                <label for="schedOvers">Overs</label>
+                <input type="number" id="schedOvers" value="10" min="1" max="50">
+              </div>
+            </div>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div class="field">
+                <label for="schedTeamA">Team A</label>
+                <select id="schedTeamA"></select>
+              </div>
+              <div class="field">
+                <label for="schedTeamB">Team B</label>
+                <select id="schedTeamB"></select>
+              </div>
+            </div>
+            <div class="grid-2" style="margin-bottom:12px;">
+              <div class="field">
+                <label for="schedDate">Date &amp; Time</label>
+                <input type="text" id="schedDate" placeholder="25 Jan · 10:00 AM">
+              </div>
+              <div class="field">
+                <label for="schedVenue">Ground / Venue</label>
+                <input type="text" id="schedVenue" value="Mokamo Ground">
+              </div>
+            </div>
+            <button type="button" class="btn-secondary" onclick="addScheduledMatch()">+ Add to Schedule</button>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;">
+
+            <h2 class="section-head">2. Toss &amp; Playing XI (Start Match)</h2>
+            <div class="field">
+              <label for="startMatchSelect">Select Scheduled Match</label>
+              <select id="startMatchSelect" onchange="populateLineupPickers()"></select>
+            </div>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div class="field">
+                <label for="tossWinnerSelect">Toss Winner</label>
+                <select id="tossWinnerSelect"></select>
+              </div>
+              <div class="field">
+                <label for="tossDecisionSelect">Elected To</label>
+                <select id="tossDecisionSelect">
+                  <option value="Bat">Bat First</option>
+                  <option value="Bowl">Bowl First</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:12px;">
+              <div>
+                <label>Team A Playing XI (comma or select)</label>
+                <textarea id="xiTeamAText" rows="4" style="width:100%;background:var(--bg);color:var(--ink);border:1px solid rgba(255,255,255,0.14);border-radius:10px;padding:8px;font-size:12.5px;" placeholder="Player 1, Player 2, ..."></textarea>
+              </div>
+              <div>
+                <label>Team B Playing XI (comma or select)</label>
+                <textarea id="xiTeamBText" rows="4" style="width:100%;background:var(--bg);color:var(--ink);border:1px solid rgba(255,255,255,0.14);border-radius:10px;padding:8px;font-size:12.5px;" placeholder="Player 1, Player 2, ..."></textarea>
+              </div>
+            </div>
+
+            <button type="button" class="btn-primary" onclick="startSelectedMatch()">Start Live Match →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Mokamo Premier League · Season 2 (2027) · <strong>credit@umar-risalat</strong>
+    </footer>
+  </main>
+
+  <script src="live.js"></script>
+</body>
+</html>

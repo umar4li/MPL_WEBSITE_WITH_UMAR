@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mpl-s2-v1';
+const CACHE_NAME = 'mpl-s2-v2';
 const ASSETS = [
   '/',
   '/index.html',
@@ -7,6 +7,9 @@ const ASSETS = [
   '/auction.html',
   '/auction.css',
   '/auction.js',
+  '/live.html',
+  '/live.css',
+  '/live.js',
   '/logo.jpg',
   '/manifest.json'
 ];

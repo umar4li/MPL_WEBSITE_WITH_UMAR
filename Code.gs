@@ -15,7 +15,10 @@ const SPREADSHEET_ID = '1UKPZwXe22pI8A-Xk-qJT29IdqBloJJ4WfTpFkMmMPIc';
 
 const SHEET_NAME = 'Registrations';
 const AUCTION_RESULTS_SHEET = 'AuctionResults';
+const MATCH_HISTORY_SHEET = 'MatchHistory';
 const AUCTION_STATE_KEY = 'MPL_AUCTION_STATE_V1';
+const LIVE_STATE_KEY = 'MPL_LIVE_MATCH_V1';
+const SCHEDULE_STATE_KEY = 'MPL_MATCH_SCHEDULE_V1';
 const ADMIN_PIN = 'MPL-MOKAMO';
 const REGISTRATION_DEADLINE_ISO = '2027-01-21T23:59:59+05:30';
 
@@ -119,6 +122,17 @@ function doPost(e) {
     } else if (body.action === 'auction_clear_all') {
       requirePin(body.pin);
       result = handleAuctionClearAll();
+    } else if (body.action === 'live_get') {
+      result = handleLiveGet();
+    } else if (body.action === 'live_save_schedule') {
+      requirePin(body.pin);
+      result = handleLiveSaveSchedule(body.schedule);
+    } else if (body.action === 'live_update_match') {
+      requirePin(body.pin);
+      result = handleLiveUpdateMatch(body.match);
+    } else if (body.action === 'live_finish_match') {
+      requirePin(body.pin);
+      result = handleLiveFinishMatch(body.match);
     } else {
       throw new Error('Unknown action: ' + body.action);
     }
@@ -955,6 +969,221 @@ function handleAuctionClearAll() {
     }
 
     return { state: state };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+/* =====================================================================
+   CRICBUZZ-STYLE LIVE SCORE, SCHEDULE, PLAYING XI & ARCHIVE
+===================================================================== */
+
+function readJsonProp(key, fallback) {
+  const raw = PropertiesService.getScriptProperties().getProperty(key);
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function writeJsonProp(key, value) {
+  PropertiesService.getScriptProperties().setProperty(key, JSON.stringify(value));
+  return value;
+}
+
+function getMatchHistorySheet() {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  let sheet = ss.getSheetByName(MATCH_HISTORY_SHEET);
+  const cols = [
+    'matchId', 'title', 'date', 'venue', 'overs',
+    'teamAId', 'teamAName', 'teamAScore', 'teamAOvers',
+    'teamBId', 'teamBName', 'teamBScore', 'teamBOvers',
+    'tossWinner', 'tossDecision', 'winnerId', 'winnerName',
+    'resultText', 'manOfTheMatch', 'matchJson', 'completedAt'
+  ];
+  if (!sheet) {
+    sheet = ss.insertSheet(MATCH_HISTORY_SHEET);
+    sheet.getRange(1, 1, 1, cols.length).setValues([cols]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function listMatchHistory() {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName(MATCH_HISTORY_SHEET);
+  if (!sheet) return [];
+  const data = sheet.getDataRange().getValues();
+  if (data.length < 2) return [];
+
+  const history = [];
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    if (!row[0]) continue;
+    let parsed = null;
+    try {
+      parsed = row[19] ? JSON.parse(row[19]) : null;
+    } catch (e) {
+      parsed = null;
+    }
+    history.push({
+      matchId: row[0],
+      title: row[1],
+      date: row[2],
+      venue: row[3],
+      overs: row[4],
+      teamAId: row[5],
+      teamAName: row[6],
+      teamAScore: row[7],
+      teamAOvers: row[8],
+      teamBId: row[9],
+      teamBName: row[10],
+      teamBScore: row[11],
+      teamBOvers: row[12],
+      tossWinner: row[13],
+      tossDecision: row[14],
+      winnerId: row[15],
+      winnerName: row[16],
+      resultText: row[17],
+      manOfTheMatch: row[18],
+      fullMatch: parsed,
+      completedAt: row[20]
+    });
+  }
+  return history;
+}
+
+function handleLiveGet() {
+  const auction = readAuctionState();
+  const liveMatch = readJsonProp(LIVE_STATE_KEY, null);
+  const schedule = readJsonProp(SCHEDULE_STATE_KEY, []);
+  const history = listMatchHistory();
+
+  return {
+    liveMatch: liveMatch,
+    schedule: schedule,
+    history: history,
+    teams: auction.teams || [],
+    auctionResults: auction.results || {}
+  };
+}
+
+function handleLiveSaveSchedule(schedule) {
+  if (!Array.isArray(schedule)) {
+    throw new Error('Invalid schedule list.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    writeJsonProp(SCHEDULE_STATE_KEY, schedule);
+    return { schedule: schedule };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleLiveUpdateMatch(match) {
+  if (!match || typeof match !== 'object') {
+    throw new Error('Invalid match object.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    match.updatedAt = new Date().toISOString();
+    writeJsonProp(LIVE_STATE_KEY, match);
+
+    // Sync schedule status if scheduled match exists
+    const schedule = readJsonProp(SCHEDULE_STATE_KEY, []);
+    let changed = false;
+    for (let i = 0; i < schedule.length; i++) {
+      if (schedule[i].id === match.id) {
+        schedule[i].status = match.status || 'LIVE';
+        changed = true;
+      }
+    }
+    if (changed) {
+      writeJsonProp(SCHEDULE_STATE_KEY, schedule);
+    }
+
+    return { liveMatch: match, schedule: schedule };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleLiveFinishMatch(match) {
+  if (!match || !match.id) {
+    throw new Error('Missing match data.');
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const now = new Date().toISOString();
+    match.status = 'COMPLETED';
+    match.updatedAt = now;
+    match.completedAt = now;
+
+    writeJsonProp(LIVE_STATE_KEY, match);
+
+    const schedule = readJsonProp(SCHEDULE_STATE_KEY, []);
+    for (let i = 0; i < schedule.length; i++) {
+      if (schedule[i].id === match.id) {
+        schedule[i].status = 'COMPLETED';
+        schedule[i].resultText = match.resultText || '';
+      }
+    }
+    writeJsonProp(SCHEDULE_STATE_KEY, schedule);
+
+    const sheet = getMatchHistorySheet();
+    const inn1 = match.innings1 || {};
+    const inn2 = match.innings2 || {};
+    const score1 = (inn1.runs || 0) + '/' + (inn1.wickets || 0);
+    const overs1 = Math.floor((inn1.balls || 0) / 6) + '.' + ((inn1.balls || 0) % 6);
+    const score2 = (inn2.runs || 0) + '/' + (inn2.wickets || 0);
+    const overs2 = Math.floor((inn2.balls || 0) / 6) + '.' + ((inn2.balls || 0) % 6);
+
+    const rowValues = [
+      match.id,
+      match.title || '',
+      match.date || '',
+      match.venue || '',
+      match.overs || 10,
+      match.teamAId || '',
+      match.teamAName || '',
+      inn1.battingTeamId === match.teamAId ? score1 : score2,
+      inn1.battingTeamId === match.teamAId ? overs1 : overs2,
+      match.teamBId || '',
+      match.teamBName || '',
+      inn1.battingTeamId === match.teamBId ? score1 : score2,
+      inn1.battingTeamId === match.teamBId ? overs1 : overs2,
+      match.tossWinnerName || '',
+      match.tossDecision || '',
+      match.winnerId || '',
+      match.winnerName || '',
+      match.resultText || '',
+      match.manOfTheMatch || '',
+      JSON.stringify(match),
+      now
+    ];
+
+    const data = sheet.getDataRange().getValues();
+    let updated = false;
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0]) === String(match.id)) {
+        sheet.getRange(i + 1, 1, 1, rowValues.length).setValues([rowValues]);
+        updated = true;
+        break;
+      }
+    }
+    if (!updated) {
+      sheet.getRange(sheet.getLastRow() + 1, 1, 1, rowValues.length).setValues([rowValues]);
+    }
+
+    return { liveMatch: match, schedule: schedule, history: listMatchHistory() };
   } finally {
     lock.releaseLock();
   }

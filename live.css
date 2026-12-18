@@ -1,0 +1,297 @@
+@import url('styles.css');
+
+/* ================= CRICBUZZ-STYLE LIVE SCORE ================= */
+.live-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 14px 64px;
+}
+
+.cb-match-header {
+  background: linear-gradient(155deg, #131922 0%, #0b0e14 65%, #181409 100%);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+
+.cb-match-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cb-toss-bar {
+  background: rgba(232, 184, 58, 0.1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  color: var(--gold-light);
+  margin-bottom: 14px;
+}
+
+.cb-teams-score {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.cb-team-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.cb-team-box.is-batting {
+  border-color: var(--emerald);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.cb-team-name {
+  font-family: 'Oswald', sans-serif;
+  font-size: 19px;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cb-score-num {
+  font-family: 'Oswald', sans-serif;
+  font-size: 28px;
+  color: var(--gold);
+  line-height: 1.05;
+  text-align: right;
+}
+
+.cb-score-ov {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.cb-status-line {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--emerald);
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* Sub-tabs (Live | Scorecard | Playing XI | Commentary) */
+.cb-subtabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 14px;
+}
+
+.cb-subtab {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cb-subtab.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #000;
+}
+
+/* This Over Ball Pills */
+.over-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+
+.ball-pill {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-family: 'Oswald', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--surface-2);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--ink);
+}
+
+.ball-pill.four {
+  background: rgba(59, 130, 246, 0.25);
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+
+.ball-pill.six {
+  background: rgba(232, 184, 58, 0.25);
+  border-color: var(--gold);
+  color: var(--gold-light);
+}
+
+.ball-pill.wicket {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: var(--danger);
+  color: #fca5a5;
+}
+
+.ball-pill.extra {
+  background: rgba(168, 85, 247, 0.2);
+  border-color: #a855f7;
+  color: #d8b4fe;
+  border-radius: 8px;
+}
+
+/* Playing XI Grid */
+.xi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.xi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.xi-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+/* Commentary */
+.comm-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+}
+
+.comm-over {
+  font-family: 'Oswald', sans-serif;
+  color: var(--gold-light);
+  min-width: 38px;
+}
+
+/* Schedule Cards */
+.fixture-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+}
+
+.fixture-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+/* Scorer Keypad */
+.scorer-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.key-btn {
+  padding: 14px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Oswald', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.key-btn:hover {
+  border-color: var(--gold);
+  background: rgba(232, 184, 58, 0.12);
+}
+
+.key-btn.boundary {
+  background: rgba(232, 184, 58, 0.18);
+  color: var(--gold-light);
+}
+
+.key-btn.wicket {
+  background: var(--danger-soft);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
+}
+
+.team-logo-sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid var(--border-strong);
+  background: #000;
+  flex-shrink: 0;
+}
+
+.team-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+@media (max-width: 780px) {
+  .cb-teams-score,
+  .xi-grid,
+  .scorer-grid {
+    grid-template-columns: 1fr;
+  }
+  .cb-score-num {
+    font-size: 24px;
+  }
+}
