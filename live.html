@@ -32,6 +32,7 @@
         <button id="tabMatch" class="nav-btn active" onclick="showLiveMainTab('match')">Live Match</button>
         <button id="tabSchedule" class="nav-btn" onclick="showLiveMainTab('schedule')">Schedule</button>
         <button id="tabPoints" class="nav-btn" onclick="showLiveMainTab('points')">Points Table</button>
+        <button id="tabLeaders" class="nav-btn" onclick="showLiveMainTab('leaders')">Leaderboard</button>
         <button id="tabHistory" class="nav-btn" onclick="showLiveMainTab('history')">Past Matches</button>
         <button id="tabScorer" class="nav-btn" onclick="showLiveMainTab('scorer')">Scorer</button>
       </nav>
@@ -139,7 +140,35 @@
       </div>
     </section>
 
-    <!-- ================= 4. PAST MATCHES ARCHIVE ================= -->
+    <!-- ================= 4. LEADERBOARD (ORANGE / PURPLE CAP) ================= -->
+    <section id="leadersView" class="hidden">
+      <div class="scorer-grid">
+        <div class="panel">
+          <h2 class="section-head">🧡 Orange Cap (Top Run Scorers)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>#</th><th>Player</th><th>M</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>
+              </thead>
+              <tbody id="orangeCapBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <h2 class="section-head">💜 Purple Cap (Top Wicket Takers)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>#</th><th>Player</th><th>M</th><th>O</th><th>R</th><th>W</th><th>ECO</th></tr>
+              </thead>
+              <tbody id="purpleCapBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 5. PAST MATCHES ARCHIVE ================= -->
     <section id="historyView" class="hidden">
       <div class="panel">
         <h2 class="section-head">Completed Matches Archive (Saved in Google Sheets)</h2>

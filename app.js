@@ -97,23 +97,30 @@ function setObjectUrl(key, file) {
 ===================================================================== */
 function showView(view) {
   const registerView = document.getElementById('registerView');
+  const playersView = document.getElementById('playersView');
   const statusView = document.getElementById('statusView');
   const adminView = document.getElementById('adminView');
 
   const navRegister = document.getElementById('navRegister');
+  const navPlayers = document.getElementById('navPlayers');
   const navStatus = document.getElementById('navStatus');
   const navAdmin = document.getElementById('navAdmin');
   const mainContainer = document.getElementById('mainContainer');
 
   registerView?.classList.toggle('hidden', view !== 'register');
+  playersView?.classList.toggle('hidden', view !== 'players');
   statusView?.classList.toggle('hidden', view !== 'status');
   adminView?.classList.toggle('hidden', view !== 'admin');
 
   navRegister?.classList.toggle('active', view === 'register');
+  navPlayers?.classList.toggle('active', view === 'players');
   navStatus?.classList.toggle('active', view === 'status');
   navAdmin?.classList.toggle('active', view === 'admin');
 
-  if (view === 'admin') {
+  if (view === 'players') {
+    mainContainer?.classList.add('wide');
+    loadPublicPlayers();
+  } else if (view === 'admin') {
     const dashCard = document.getElementById('dashCard');
     const isLoggedIn = dashCard && !dashCard.classList.contains('hidden');
     mainContainer?.classList.toggle('wide', isLoggedIn);
@@ -1080,9 +1087,10 @@ function renderTable() {
       ? `<span class="badge paid">Paid ₹${escapeHtml(r.amount)}</span>`
       : '<span class="badge pending">Pending</span>';
 
-    const actionHtml = r.paid
+    const actionHtml = (r.paid
       ? `<button class="mini-btn" style="background:var(--danger-soft);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);" onclick="unmarkPaid('${escapeHtml(r.id)}')">Undo</button>`
-      : `<button class="mini-btn" onclick="markPaid('${escapeHtml(r.id)}')">Approve</button>`;
+      : `<button class="mini-btn" onclick="markPaid('${escapeHtml(r.id)}')">Approve</button>`) +
+      ` <button class="mini-btn" style="background:transparent;color:#fca5a5;border:1px solid rgba(239,68,68,0.35);margin-left:4px;" onclick="deleteReg('${escapeHtml(r.id)}')">Delete</button>`;
 
     const screenshotHtml = r.screenshotUrl
       ? `<a class="mini-btn" href="${escapeHtml(r.screenshotUrl)}" target="_blank" rel="noopener">View</a>`
@@ -1150,6 +1158,76 @@ async function unmarkPaid(id) {
   } catch (e) {
     alert(e.message || 'Could not undo approval.');
   }
+}
+
+async function deleteReg(id) {
+  const entry = allRegs.find(r => r.id === id);
+  if (!entry) return;
+
+  if (!confirm(
+    `PERMANENTLY DELETE registration of ${(entry.firstName || '')} ${(entry.lastName || '')} (${entry.phone || '-'})? This cannot be undone.`
+  )) {
+    return;
+  }
+
+  try {
+    await apiRequest({ action: 'delete_registration', id: id, pin: currentAdminPin });
+    alert('Registration deleted.');
+    await loadRegistrations();
+  } catch (e) {
+    alert(e.message || 'Could not delete registration.');
+  }
+}
+
+let publicPlayers = [];
+
+async function loadPublicPlayers() {
+  const grid = document.getElementById('publicPlayersGrid');
+  const countEl = document.getElementById('publicPlayersCount');
+  if (!grid) return;
+
+  try {
+    const data = await apiRequest({ action: 'public_players' });
+    publicPlayers = data.players || [];
+    renderPublicPlayers();
+  } catch (e) {
+    if (countEl) countEl.textContent = 'Could not load players.';
+  }
+}
+
+function renderPublicPlayers() {
+  const grid = document.getElementById('publicPlayersGrid');
+  const countEl = document.getElementById('publicPlayersCount');
+  const search = (document.getElementById('publicPlayerSearch')?.value || '').trim().toLowerCase();
+  if (!grid) return;
+
+  const list = publicPlayers.filter(p => {
+    if (!search) return true;
+    const name = ((p.firstName || '') + ' ' + (p.lastName || '')).toLowerCase();
+    return name.includes(search) || String(p.city || '').toLowerCase().includes(search) || String(p.role || '').toLowerCase().includes(search);
+  });
+
+  if (countEl) countEl.textContent = `${publicPlayers.length} Verified Players`;
+
+  if (list.length === 0) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:20px;">No verified players found yet.</div>';
+    return;
+  }
+
+  grid.innerHTML = list.map(p => {
+    const fullName = ((p.firstName || '') + ' ' + (p.lastName || '')).trim();
+    const imgSrc = driveImgUrl(p.playerPhotoUrl);
+    return `
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center;">
+        <img src="${escapeHtml(imgSrc)}" alt="" style="width:52px;height:64px;border-radius:8px;object-fit:cover;border:1px solid var(--border-strong);background:#141821;flex-shrink:0;" onerror="this.style.visibility='hidden'">
+        <div style="min-width:0;">
+          <div style="font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(fullName)}</div>
+          <div style="font-size:11.5px;color:var(--gold-light);">#${escapeHtml(p.jersey || '-')} · ${escapeHtml(p.role || '-')}</div>
+          <div style="font-size:11px;color:var(--muted);">${escapeHtml(p.city || '-')}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 function exportCSV() {

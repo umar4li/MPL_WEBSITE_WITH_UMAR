@@ -88,8 +88,13 @@ function doPost(e) {
       result = handleSubmit(body.registration);
     } else if (body.action === 'status') {
       result = handleStatus(body.query);
+    } else if (body.action === 'public_players') {
+      result = handlePublicPlayers();
     } else if (body.action === 'update_registration') {
       result = handleUpdateRegistration(body.registration);
+    } else if (body.action === 'delete_registration') {
+      requirePin(body.pin);
+      result = handleDeleteRegistration(body.id);
     } else if (body.action === 'image_base64') {
       result = handleImageBase64(body.url);
     } else if (body.action === 'list') {
@@ -434,6 +439,58 @@ function handleStatus(query) {
   }
 
   throw new Error('No registration found for "' + q + '".');
+}
+
+
+function handlePublicPlayers() {
+  const regs = listRegistrations();
+  const players = regs
+    .filter(function(r) { return Boolean(r.paid); })
+    .map(function(r) {
+      return {
+        firstName: r.firstName || '',
+        lastName: r.lastName || '',
+        jersey: r.jersey || '',
+        role: r.role || '',
+        city: r.city || '',
+        playerPhotoUrl: r.playerPhotoUrl || ''
+      };
+    });
+  return { players: players };
+}
+
+function handleDeleteRegistration(id) {
+  if (!id) {
+    throw new Error('Missing registration id.');
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+
+  try {
+    const sheet = getSheet();
+    const data = sheet.getDataRange().getValues();
+    if (data.length < 2) {
+      throw new Error('Registration not found.');
+    }
+
+    const headers = data[0].map(normalizeHeader);
+    const idCol = findCol(headers, HEADER_ALIASES.id);
+    if (idCol === -1) {
+      throw new Error('ID column missing.');
+    }
+
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][idCol]) === String(id)) {
+        sheet.deleteRow(i + 1);
+        return { id: id };
+      }
+    }
+
+    throw new Error('Registration not found: ' + id);
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 

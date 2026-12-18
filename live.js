@@ -72,7 +72,7 @@ function calcEco(runs, balls) {
 ===================================================================== */
 function showLiveMainTab(tab) {
   currentMainTab = tab;
-  ['match', 'schedule', 'points', 'history', 'scorer'].forEach(t => {
+  ['match', 'schedule', 'points', 'leaders', 'history', 'scorer'].forEach(t => {
     document.getElementById(t + 'View')?.classList.toggle('hidden', t !== tab);
     const btnId = 'tab' + t.charAt(0).toUpperCase() + t.slice(1);
     document.getElementById(btnId)?.classList.toggle('active', t === tab);
@@ -81,6 +81,7 @@ function showLiveMainTab(tab) {
   if (tab === 'match') renderActiveMatch();
   if (tab === 'schedule') renderScheduleView();
   if (tab === 'points') renderPointsTable();
+  if (tab === 'leaders') renderLeaderboard();
   if (tab === 'history') renderHistoryView();
 }
 
@@ -441,6 +442,72 @@ function renderPointsTable() {
       <td>${s.nrr >= 0 ? '+' : ''}${s.nrr.toFixed(3)}</td>
     </tr>
   `).join('');
+}
+
+function renderLeaderboard() {
+  const orangeBody = document.getElementById('orangeCapBody');
+  const purpleBody = document.getElementById('purpleCapBody');
+  if (!orangeBody || !purpleBody) return;
+
+  const batters = {};
+  const bowlers = {};
+
+  matchHistory.forEach(h => {
+    const fm = h.fullMatch;
+    if (!fm) return;
+    [fm.innings1, fm.innings2].forEach(inn => {
+      if (!inn) return;
+      Object.keys(inn.batters || {}).forEach(name => {
+        const b = inn.batters[name];
+        if (!batters[name]) batters[name] = { name, m: 0, runs: 0, balls: 0, fours: 0, sixes: 0 };
+        batters[name].m += 1;
+        batters[name].runs += Number(b.runs) || 0;
+        batters[name].balls += Number(b.balls) || 0;
+        batters[name].fours += Number(b.fours) || 0;
+        batters[name].sixes += Number(b.sixes) || 0;
+      });
+      Object.keys(inn.bowlers || {}).forEach(name => {
+        const bw = inn.bowlers[name];
+        if (!bowlers[name]) bowlers[name] = { name, m: 0, balls: 0, runs: 0, wickets: 0 };
+        bowlers[name].m += 1;
+        bowlers[name].balls += Number(bw.balls) || 0;
+        bowlers[name].runs += Number(bw.runs) || 0;
+        bowlers[name].wickets += Number(bw.wickets) || 0;
+      });
+    });
+  });
+
+  const topBat = Object.values(batters).sort((a, b) => b.runs - a.runs || b.sixes - a.sixes).slice(0, 15);
+  const topBowl = Object.values(bowlers).sort((a, b) => b.wickets - a.wickets || a.runs - b.runs).slice(0, 15);
+
+  orangeBody.innerHTML = topBat.length === 0
+    ? '<tr><td colspan="8" style="text-align:center;color:var(--muted);">No batting stats yet.</td></tr>'
+    : topBat.map((b, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${escapeHtml(b.name)}</strong></td>
+          <td>${b.m}</td>
+          <td><strong style="color:var(--gold-light);">${b.runs}</strong></td>
+          <td>${b.balls}</td>
+          <td>${b.fours}</td>
+          <td>${b.sixes}</td>
+          <td>${calcSR(b.runs, b.balls)}</td>
+        </tr>
+      `).join('');
+
+  purpleBody.innerHTML = topBowl.length === 0
+    ? '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No bowling stats yet.</td></tr>'
+    : topBowl.map((bw, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${escapeHtml(bw.name)}</strong></td>
+          <td>${bw.m}</td>
+          <td>${formatOvers(bw.balls)}</td>
+          <td>${bw.runs}</td>
+          <td><strong style="color:#d8b4fe;">${bw.wickets}</strong></td>
+          <td>${calcEco(bw.runs, bw.balls)}</td>
+        </tr>
+      `).join('');
 }
 
 function renderHistoryView() {
@@ -904,6 +971,7 @@ async function syncLiveCenter() {
       if (currentMainTab === 'match' && !viewingArchiveMatch) renderActiveMatch();
       if (currentMainTab === 'schedule') renderScheduleView();
       if (currentMainTab === 'points') renderPointsTable();
+      if (currentMainTab === 'leaders') renderLeaderboard();
       if (currentMainTab === 'history') renderHistoryView();
       if (scorerPin) populateScorerSetupDropdowns();
     }

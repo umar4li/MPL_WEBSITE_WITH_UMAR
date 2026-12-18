@@ -29,6 +29,7 @@
 
       <nav class="nav-links">
         <button id="navRegister" class="nav-btn active" onclick="showView('register')">Register</button>
+        <button id="navPlayers" class="nav-btn" onclick="showView('players')">Players</button>
         <button id="navStatus" class="nav-btn" onclick="showView('status')">Check Status</button>
         <a href="auction.html" class="nav-btn" style="text-decoration:none;">Live Auction</a>
         <a href="live.html" class="nav-btn" style="text-decoration:none;">Live Score</a>
@@ -54,6 +55,17 @@
         <div class="deadline-banner" id="deadlineBanner">
           ⏳ Registration sirf <strong>21 Jan 2027</strong> tak open hai · 🔥 Live Auction: <strong>31 Jan – 3 Feb 2027</strong>
         </div>
+      </div>
+
+      <!-- RULES & PRIZE POOL -->
+      <div class="info-box" style="margin-top:0;margin-bottom:20px;">
+        <strong>🏆 Tournament Rules &amp; Info:</strong>
+        <ul style="margin:6px 0 0 18px;padding:0;">
+          <li><strong>Format:</strong> Tennis / Leather Ball · Limited Overs League + Knockouts</li>
+          <li><strong>Entry Fee:</strong> ₹100 per player (Non-refundable once verified)</li>
+          <li><strong>Kit &amp; Discipline:</strong> Team Jersey mandatory during matches; Umpire decision is final</li>
+          <li><strong>Player Selection:</strong> Verified players enter the Live Auction (31 Jan – 3 Feb 2027)</li>
+        </ul>
       </div>
 
       <!-- CLOSED NOTICE (AUTO SHOWN AFTER 21 JAN 2027) -->
@@ -322,6 +334,20 @@
       </div>
     </section>
 
+    <!-- ================= PUBLIC PLAYERS DIRECTORY ================= -->
+    <section id="playersView" class="hidden">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div>
+            <h2 class="section-head" style="margin:0;border:none;padding:0;">Verified Players List</h2>
+            <p style="margin:2px 0 0;font-size:12.5px;color:var(--muted);" id="publicPlayersCount">Loading verified players...</p>
+          </div>
+          <input type="text" id="publicPlayerSearch" placeholder="Search player or mohalla..." oninput="renderPublicPlayers()" style="max-width:240px;">
+        </div>
+        <div id="publicPlayersGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;"></div>
+      </div>
+    </section>
+
     <!-- ================= CHECK STATUS VIEW ================= -->
     <section id="statusView" class="hidden">
       <div class="panel">
@@ -508,6 +534,11 @@
     </section>
 
     <footer class="footer">
+      <div style="margin-bottom:10px;">
+        <a href="https://wa.me/919137097296?text=Hi%2C%20I%20need%20help%20with%20MPL%20Season%202%20Registration" target="_blank" rel="noopener" class="mini-btn" style="background:rgba(16,185,129,0.16);color:var(--emerald);border:1px solid rgba(16,185,129,0.4);">
+          💬 Need Help? WhatsApp Organizer
+        </a>
+      </div>
       Mokamo Premier League · Season 2 (2027) · <strong>credit@umar-risalat</strong>
     </footer>
   </main>
